@@ -1,5 +1,6 @@
 /* global AbortSignal, Response, URL, fetch */
 import { manifestFromGitHubRelease } from '../../packages/shared/src/releases.js';
+import { QUICKPOS_WEB_APP_URL } from '../../packages/shared/src/urls.js';
 
 const latestUrl = 'https://api.github.com/repos/sirdavid001/POS/releases/latest';
 const repo = 'https://github.com/sirdavid001/POS/releases/download/';
@@ -51,7 +52,7 @@ function makeManifest(release) {
     release_notes: releaseNotes,
     releases: [...installers, {
       platform: 'ios', architecture: 'web', file_type: 'PWA', status: 'available',
-      version: data.version, url: 'https://quickposs.vercel.app',
+      version: data.version, url: QUICKPOS_WEB_APP_URL,
       sha256: null, signature_status: 'web',
       minimum_supported_version: data.minimum_supported_version,
       release_notes: 'Open QuickPOS from the Home Screen to load the latest web app.',

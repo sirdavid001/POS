@@ -4,11 +4,12 @@ import { attemptSync, refreshOfflineSnapshot } from './sync.js';
 import { router } from './router.js';
 import { checkForAppUpdate } from './updates.js';
 import { api } from './api.js';
-import { canAccessInstalledApp, renderInstallRequiredPage } from './installGate.js';
+import { canAccessInstalledApp, redirectHostedEntry, renderInstallRequiredPage } from './installGate.js';
 import { toast } from './utils.js';
 import { initDialogs } from './dialog.js';
 
 async function startApplication() {
+  if (redirectHostedEntry()) return;
   initDialogs();
   if (!canAccessInstalledApp()) {
     renderInstallRequiredPage();

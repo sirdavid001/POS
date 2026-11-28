@@ -142,7 +142,7 @@ https://resend.com/docs/dashboard/domains/introduction
 Password recovery also uses Resend. Set:
 
 ```text
-PASSWORD_RESET_URL=https://quickposs.vercel.app/#/reset-password
+PASSWORD_RESET_URL=https://quickpos.com.ng/account#reset-password
 PASSWORD_RESET_EXPIRY_MINUTES=30
 ```
 

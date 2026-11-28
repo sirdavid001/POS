@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { QUICKPOS_WEB_APP_URL } from '../../../shared/src/urls.js';
 import {
   getDefaultProviderCurrencies,
   parseCurrencyPlanIds,
@@ -88,6 +89,7 @@ const corsOrigins = parseOrigins(
     ? ''
     : 'http://localhost:5173,http://localhost,https://localhost,capacitor://localhost,null')
 );
+if (process.env.VERCEL === '1') corsOrigins.push(QUICKPOS_WEB_APP_URL);
 
 const config = {
   port: process.env.PORT || 3001,
@@ -173,7 +175,7 @@ const config = {
       'https://api.github.com/repos/sirdavid001/POS/releases/latest',
     iosWebUrl:
       process.env.IOS_WEB_APP_URL ||
-      'https://quickposs.vercel.app',
+      QUICKPOS_WEB_APP_URL,
   },
 };
 

@@ -1,3 +1,5 @@
+import { QUICKPOS_WEB_APP_URL } from '../../shared/src/urls.js';
+
 export function detectPlatform() {
   const agent = navigator.userAgent.toLowerCase();
   if (agent.includes('android')) return 'android';
@@ -213,6 +215,11 @@ export function renderReleaseDownloads(target, manifest, { onDownloadClick } = {
           <p>Use the official build for each register, tablet, or back-office computer. Staff sign in after the app is installed.</p>
         </div>
         ${availableCards ? `<div class="platform-panel-group"><div class="panel-title"><span>Other available builds</span><small>Direct download</small></div>${availableCards}</div>` : ''}
+        <div class="platform-panel-group">
+          <div class="panel-title"><span>iPhone and iPad</span><small>Web app</small></div>
+          <p>Open in Safari and choose Add to Home Screen.</p>
+          <a class="button button-secondary" href="${QUICKPOS_WEB_APP_URL}" target="_blank" rel="noopener">Open QuickPOS web app</a>
+        </div>
         <div class="platform-panel-group platform-roadmap">
           <div class="panel-title"><span>Platform roadmap</span><small>In development</small></div>
           <div class="roadmap-list">${roadmapCards}</div>
