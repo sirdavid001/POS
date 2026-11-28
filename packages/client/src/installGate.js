@@ -1,7 +1,6 @@
 import { QUICKPOS_WEB_APP_URL } from '../../shared/src/urls.js';
 
 const DOWNLOADS_URL = 'https://quickpos.com.ng/downloads';
-const LEGACY_HOST = 'quickposs.vercel.app';
 const ACCOUNT_URL = 'https://quickpos.com.ng/account';
 const CHECKOUT_RETURN_FIELDS = ['payment_return', 'status', 'reference', 'trxref', 'tx_ref', 'transaction_id'];
 
@@ -31,7 +30,7 @@ export function canAccessInstalledApp() {
 
 export function redirectHostedEntry() {
   const url = new URL(window.location.href);
-  if (![LEGACY_HOST, new URL(QUICKPOS_WEB_APP_URL).hostname].includes(url.hostname)) return false;
+  if (url.origin !== QUICKPOS_WEB_APP_URL) return false;
 
   const [hashPath, hashQuery] = url.hash.replace(/^#\/?/, '').split('?');
   const params = new URLSearchParams(hashQuery);
@@ -51,10 +50,6 @@ export function redirectHostedEntry() {
 
   if (url.pathname.replace(/\/$/, '') === '/account' || hashPath === 'billing') {
     window.location.replace(`${ACCOUNT_URL}#billing`);
-    return true;
-  }
-  if (url.hostname === LEGACY_HOST && !canAccessInstalledApp()) {
-    window.location.replace(QUICKPOS_WEB_APP_URL);
     return true;
   }
   return false;
