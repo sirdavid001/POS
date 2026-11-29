@@ -102,16 +102,16 @@ function initializeContentAds() {
   placements.forEach(({ anchor, position }) => {
     anchor.insertAdjacentElement('afterend', adPlacement(position));
   });
+  // One request per unit placed here, queued before Google's script loads, as
+  // Google's own snippet does. Auto ads fills the units it adds itself, so
+  // pushing once for every .adsbygoogle on the page asks twice and errors.
+  window.adsbygoogle = window.adsbygoogle || [];
+  placements.forEach(() => window.adsbygoogle.push({}));
 
   const script = document.createElement('script');
   script.async = true;
   script.crossOrigin = 'anonymous';
   script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ADSENSE_CLIENT)}`;
-  script.addEventListener('load', () => {
-    document.querySelectorAll('.adsbygoogle').forEach(() => {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    });
-  });
   document.head.append(script);
 }
 
