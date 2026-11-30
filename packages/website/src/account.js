@@ -11,6 +11,8 @@ import { canIssueStaffCard } from '../../shared/src/staff-card-access.js';
 import { staffPhotoField, bindStaffPhotoField, readStaffPhoto } from './staff-photo-field.js';
 import './staff-photo-field.css';
 import { errorText } from './user-errors.js';
+import { bindStoreSettingsForm, storeSettingsFields } from './store-settings-form.js';
+import { storeProfileMessage } from '../../shared/src/store-profile.js';
 
 const root = document.querySelector('[data-account-root]');
 let paidThrough = Infinity;
@@ -499,7 +501,7 @@ function normalizeEmail(value) {
 }
 
 function activationSteps(activeStep = 1) {
-  const steps = ['Create account', 'Activate store', 'Download app'];
+  const steps = ['Create account', 'Store details', 'Activate store', 'Download app'];
   return `
     <ol class="activation-steps" aria-label="Store setup checklist" role="list">
       ${steps.map((label, index) => {
@@ -954,20 +956,36 @@ function keepActivationRoute() {
   window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}#billing`);
 }
 
-function renderActivationGate(checkout, flash, renewal = false) {
+function renderActivationGate(checkout, flash, renewal = false, { store = null, storeProfile = null } = {}) {
   keepActivationRoute();
+  const needsDetails = storeProfile?.complete === false;
+  const details = `
+    <section class="account-panel store-details-step" aria-labelledby="store-details-title">
+      <div class="account-panel-heading">
+        <div>
+          <span class="section-kicker">Before you ${renewal ? 'renew' : 'pay'}</span>
+          <h2 id="store-details-title">Add your store details</h2>
+          <p>These print on every receipt and staff ID card. Fill in every field to continue to ${renewal ? 'renewal' : 'activation'}.</p>
+        </div>
+      </div>
+      <form class="account-form account-form-grid" id="account-gate-store-form" novalidate>
+        ${storeSettingsFields(store, 'gate-store')}
+        <button class="button" type="submit">Save and continue</button>
+      </form>
+    </section>`;
   root.innerHTML = `
     <section class="section account-section" data-account-gate aria-labelledby="activation-gate-title">
       <div class="site-shell account-gate-shell">
         <header class="account-gate-heading">
           <div class="page-intro">
             <h1 id="activation-gate-title" tabindex="-1">${renewal ? 'Renew your store access' : 'Activate your store'}</h1>
-            <p>${renewal ? 'Your paid term has ended. Choose a plan to restore access.' : 'A one-time payment unlocks your first five months of QuickPOS.'}</p>
+            <p>${needsDetails ? 'First, add your store details. Then choose how to pay.'
+              : renewal ? 'Your paid term has ended. Choose a plan to restore access.' : 'A one-time payment unlocks your first five months of QuickPOS.'}</p>
           </div>
         </header>
-        ${renewal ? '' : activationSteps(2)}
+        ${renewal ? '' : activationSteps(needsDetails ? 2 : 3)}
         <div data-account-alert></div>
-        ${checkout}
+        ${needsDetails ? details : checkout}
         <div class="account-gate-actions">
           <a class="activation-text-link" href="/support">Contact support</a>
           <button class="button button-secondary" type="button" id="account-logout">Sign out</button>
@@ -977,7 +995,17 @@ function renderActivationGate(checkout, flash, renewal = false) {
   `;
   if (flash) setFlash(typeof flash === 'string' ? flash : flash.message, typeof flash === 'string' ? 'success' : flash.type);
   attachSignOutHandler();
-  attachBillingHandlers();
+  if (needsDetails) {
+    bindStoreSettingsForm(document.getElementById('account-gate-store-form'), {
+      api: siteApi,
+      store,
+      submitLabel: 'Save and continue',
+      onSaved: () => loadPortal('Store details saved. You can now complete activation.'),
+      onError: (message) => setFlash(message, 'error'),
+    });
+  } else {
+    attachBillingHandlers();
+  }
   document.getElementById('activation-gate-title')?.focus({ preventScroll: true });
 }
 
@@ -996,7 +1024,10 @@ function renderPortal({ overview, plans, transactions, staff = [], billingCurren
     </div>
   ` : renderBillingCheckout(plans, subscription, billingCurrency);
   if (needsInitialActivation(subscription)) {
-    renderActivationGate(checkout, flash, subscription?.activation_required === false);
+    renderActivationGate(checkout, flash, subscription?.activation_required === false, {
+      store,
+      storeProfile: overview.store_profile,
+    });
     return;
   }
   const confirmedTransactions = transactions.filter((transaction) => transaction.status === 'success');
@@ -1114,15 +1145,9 @@ function renderPortal({ overview, plans, transactions, staff = [], billingCurren
               </div>
               <span class="account-badge ${unlocked ? 'success' : 'warning'}">${unlocked ? 'Active' : 'Editable before payment'}</span>
             </div>
-            <form class="account-form account-form-grid" id="account-store-form">
-              <label>Store name<input name="name" autocomplete="organization" value="${escapeHtml(store?.name || '')}" required minlength="2"></label>
-              <label>Store email<input name="email" type="email" value="${escapeHtml(store?.email || '')}"></label>
-              <label>Phone<input name="phone" value="${escapeHtml(store?.phone || '')}"></label>
-              <label>Currency<input name="currency" value="${escapeHtml(store?.currency || 'NGN')}" maxlength="10"></label>
-              <label class="span-2">Address<input name="address" value="${escapeHtml(store?.address || '')}"></label>
-              <label>Tax rate (%)<input name="tax_rate" type="number" min="0" max="100" step="0.01" value="${escapeHtml(store?.tax_rate ?? '')}"></label>
-              <label class="span-2">Receipt header<textarea name="receipt_header" rows="3">${escapeHtml(store?.receipt_header || '')}</textarea></label>
-              <label class="span-2">Receipt footer<textarea name="receipt_footer" rows="3">${escapeHtml(store?.receipt_footer || '')}</textarea></label>
+            ${overview.store_profile?.complete === false ? `<div class="account-notice billing-alert" role="note"><p>${escapeHtml(storeProfileMessage(overview.store_profile.missing, 'issue staff ID cards and renew'))}</p></div>` : ''}
+            <form class="account-form account-form-grid" id="account-store-form" novalidate>
+              ${storeSettingsFields(store)}
               <button class="button" type="submit">Save store settings</button>
             </form>
           </section>
@@ -1309,7 +1334,7 @@ function renderPortal({ overview, plans, transactions, staff = [], billingCurren
   if (flash) {
     setFlash(typeof flash === 'string' ? flash : flash.message, typeof flash === 'string' ? 'success' : flash.type);
   }
-  attachPortalHandlers();
+  attachPortalHandlers(store);
   activatePortalSection(activeSection, { focus });
 }
 
@@ -1351,7 +1376,7 @@ function attachStaffCardHandlers() {
   });
 }
 
-function attachPortalHandlers() {
+function attachPortalHandlers(portalStore = null) {
   document.querySelectorAll('[data-account-section-link]').forEach((button) => {
     button.addEventListener('click', () => {
       openPortalSection(button.dataset.accountSectionLink);
@@ -1384,21 +1409,12 @@ function attachPortalHandlers() {
     }
   });
 
-  document.getElementById('account-store-form')?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const button = event.submitter;
-    const payload = payloadFromForm(event.target, ['tax_rate']);
-    if (payload.tax_rate !== undefined) payload.tax_rate = Number(payload.tax_rate);
-    button.disabled = true;
-    button.textContent = 'Saving…';
-    try {
-      await siteApi.patch('/account/store', payload);
-      await loadPortal('Store settings updated.');
-    } catch (error) {
-      setFlash(errorText(error, 'Could not update store settings'), 'error');
-      button.disabled = false;
-      button.textContent = 'Save store settings';
-    }
+  bindStoreSettingsForm(document.getElementById('account-store-form'), {
+    api: siteApi,
+    store: portalStore,
+    submitLabel: 'Save store settings',
+    onSaved: () => loadPortal('Store settings updated.'),
+    onError: (message) => setFlash(message, 'error'),
   });
 
   const staffForm = document.getElementById('account-staff-form');

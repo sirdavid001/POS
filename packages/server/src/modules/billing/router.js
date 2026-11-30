@@ -24,6 +24,7 @@ import {
 } from './currency.js';
 import { checkoutSchema, paymentConfirmationSchema } from './schema.js';
 import { LEGAL_DOCUMENT_VERSIONS, recordLegalAcceptances } from '../legal.js';
+import { missingStoreDetails, storeProfileMessage } from '../../../../shared/src/store-profile.js';
 
 const router = Router();
 
@@ -900,6 +901,18 @@ router.post('/checkout', authorize('admin'), async (req, res, next) => {
     const subscription = await getStoreSubscription(req.user.store_id);
     const providers = getProviderAvailability(config);
     if (!plan) return res.status(404).json({ error: 'Plan not found' });
+
+    // A store is activated only once its details are complete: they print on
+    // receipts and staff ID cards.
+    const storeRow = (await query('SELECT * FROM stores WHERE id = $1', [req.user.store_id])).rows[0];
+    const missing = missingStoreDetails(storeRow);
+    if (missing.length) {
+      return res.status(409).json({
+        error: storeProfileMessage(missing, subscription.activation_required ? 'activate QuickPOS' : 'renew QuickPOS'),
+        code: 'STORE_PROFILE_INCOMPLETE',
+        missing,
+      });
+    }
     if (!providers[provider].plans[planCode]) {
       return res.status(503).json({
         error: `${provider === 'paystack' ? 'Paystack' : 'Flutterwave'} checkout is not configured for this plan`,

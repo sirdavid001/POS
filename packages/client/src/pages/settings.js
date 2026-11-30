@@ -4,7 +4,10 @@ import { mountActivity, openCashierCode, openStaffBadge, openStaffProfile, openS
 import { registerGet, registerPatch } from '../register-badge.js';
 import { getSubscription } from '../entitlement.js';
 import { canIssueStaffCard } from '../../../shared/src/staff-card-access.js';
-import { SUPPORTED_CURRENCIES, escapeAttribute, escapeHTML, formatCurrency, icons, setStoreCurrency, toast } from '../utils.js';
+import { escapeAttribute, escapeHTML, formatCurrency, icons, setStoreCurrency, toast } from '../utils.js';
+import {
+  RECEIPT_EXAMPLES, STORE_CURRENCIES, currencyLabel, missingStoreDetails, storeProfileMessage,
+} from '../../../shared/src/store-profile.js';
 import { errorText } from '../user-errors.js';
 
 // Shrinks an uploaded logo to at most 240px so it stays small enough to store and print.
@@ -64,31 +67,30 @@ export async function renderSettings() {
       <form id="store-form" class="settings-form" novalidate>
         <section class="glass-card settings-panel" role="tabpanel" id="panel-store" aria-labelledby="tab-store" tabindex="0">
           <h2>Store details</h2>
-          <p class="settings-help">These details appear on receipts and owner statements.</p>
+          <p class="settings-help">These details appear on receipts, owner statements and staff ID cards. Every field except tax rate is required.</p>
           <div class="form-group">
-            <span class="label" id="logo-label">Logo</span>
+            <span class="label" id="logo-label">Store logo</span>
             <div class="logo-row">
               <div class="logo-preview" id="logo-preview" aria-labelledby="logo-label"></div>
               <div class="logo-actions">
-                <label class="btn btn-ghost btn-sm" for="logo-file">Upload logo</label>
-                <input class="sr-only" type="file" id="logo-file" accept="image/png,image/jpeg,image/webp">
-                <button type="button" class="btn btn-ghost btn-sm" id="logo-remove">Remove</button>
-                <p class="field-help">PNG, JPG or WebP. It is resized to fit receipts.</p>
+                <label class="btn btn-ghost btn-sm" for="logo-file" id="logo-upload">Upload logo</label>
+                <input class="sr-only" type="file" id="logo-file" accept="image/png,image/jpeg,image/webp" aria-describedby="logo-help">
+                <p class="field-help" id="logo-help">Required. PNG, JPG or WebP. It prints on receipts and staff ID cards.</p>
               </div>
             </div>
           </div>
-          <div class="form-group"><label class="label" for="s-name">Store name</label><input class="input" name="name" id="s-name" autocomplete="organization" required></div>
-          <div class="form-group"><label class="label" for="s-address">Address</label><input class="input" name="address" id="s-address" autocomplete="street-address"></div>
+          <div class="form-group"><label class="label" for="s-name">Store name</label><input class="input" name="name" id="s-name" autocomplete="organization" required minlength="2"></div>
+          <div class="form-group"><label class="label" for="s-address">Store address</label><input class="input" name="address" id="s-address" autocomplete="street-address" required placeholder="Street, area and city"></div>
           <div class="form-grid-2">
-            <div class="form-group"><label class="label" for="s-phone">Phone</label><input class="input" type="tel" inputmode="tel" name="phone" id="s-phone" autocomplete="tel"></div>
-            <div class="form-group"><label class="label" for="s-email">Email</label><input class="input" type="email" name="email" id="s-email" autocomplete="email" spellcheck="false"></div>
+            <div class="form-group"><label class="label" for="s-phone">Phone number</label><input class="input" type="tel" inputmode="tel" name="phone" id="s-phone" autocomplete="tel" required placeholder="+234 803 000 0000"></div>
+            <div class="form-group"><label class="label" for="s-email">Store email</label><input class="input" type="email" name="email" id="s-email" autocomplete="email" spellcheck="false" required></div>
           </div>
           <div class="form-grid-2">
             <div class="form-group"><label class="label" for="s-tax">Tax rate (%)</label><input class="input" type="number" inputmode="decimal" min="0" max="100" step="0.01" name="tax_rate" id="s-tax"></div>
             <div class="form-group">
               <label class="label" for="s-currency">Currency</label>
-              <select class="input" name="currency" id="s-currency">
-                ${SUPPORTED_CURRENCIES.map(([code, label]) => `<option value="${code}">${escapeHTML(label)}</option>`).join('')}
+              <select class="input" name="currency" id="s-currency" required>
+                ${STORE_CURRENCIES.map(({ code }) => `<option value="${code}">${escapeHTML(currencyLabel(code))}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -97,11 +99,11 @@ export async function renderSettings() {
 
         <section class="glass-card settings-panel" role="tabpanel" id="panel-receipt" aria-labelledby="tab-receipt" tabindex="0">
           <h2>Receipt</h2>
-          <p class="settings-help">Add a greeting at the top and your returns policy or social handles at the bottom. The preview updates as you type.</p>
+          <p class="settings-help">Both messages are required. The grey text is an example: type your own greeting at the top and your returns policy or social handles at the bottom. The preview updates as you type.</p>
           <div class="receipt-editor">
             <div>
-              <div class="form-group"><label class="label" for="s-rh">Top message</label><textarea class="input" name="receipt_header" id="s-rh" rows="3" maxlength="500" placeholder="For example: Thank you for shopping with us" style="resize:vertical;"></textarea></div>
-              <div class="form-group"><label class="label" for="s-rf">Bottom message</label><textarea class="input" name="receipt_footer" id="s-rf" rows="3" maxlength="500" placeholder="For example: Goods bought in good condition can be returned within 7 days" style="resize:vertical;"></textarea></div>
+              <div class="form-group"><label class="label" for="s-rh">Receipt header</label><textarea class="input" name="receipt_header" id="s-rh" rows="3" maxlength="500" required placeholder="Example: ${escapeAttribute(RECEIPT_EXAMPLES.header)}" style="resize:vertical;"></textarea></div>
+              <div class="form-group"><label class="label" for="s-rf">Receipt footer</label><textarea class="input" name="receipt_footer" id="s-rf" rows="3" maxlength="500" required placeholder="Example: ${escapeAttribute(RECEIPT_EXAMPLES.footer)}" style="resize:vertical;"></textarea></div>
               <button type="submit" class="btn btn-primary">Save receipt</button>
             </div>
             <div class="receipt-preview" id="receipt-preview" aria-label="Receipt preview"></div>
@@ -252,7 +254,7 @@ export async function renderSettings() {
       preview.innerHTML = logoUrl
         ? `<img src="${escapeAttribute(logoUrl)}" alt="Store logo" width="64" height="64">`
         : '<span>No logo</span>';
-      document.getElementById('logo-remove').hidden = !logoUrl;
+      document.getElementById('logo-upload').textContent = logoUrl ? 'Change logo' : 'Upload logo';
     }
 
     function renderReceiptPreview() {
@@ -281,12 +283,9 @@ export async function renderSettings() {
       document.getElementById('s-phone').value = store.phone || '';
       document.getElementById('s-email').value = store.email || '';
       document.getElementById('s-tax').value = store.tax_rate ?? '';
+      // Only Naira and US Dollar are offered; anything else must be chosen again.
       const currency = String(store.currency || 'NGN').toUpperCase();
-      const currencySelect = document.getElementById('s-currency');
-      if (![...currencySelect.options].some((option) => option.value === currency)) {
-        currencySelect.add(new Option(currency, currency));
-      }
-      currencySelect.value = currency;
+      document.getElementById('s-currency').value = STORE_CURRENCIES.some(({ code }) => code === currency) ? currency : 'NGN';
       document.getElementById('s-rh').value = store.receipt_header || '';
       document.getElementById('s-rf').value = store.receipt_footer || '';
       logoUrl = store.logo_url || '';
@@ -306,19 +305,22 @@ export async function renderSettings() {
         toast('Logo ready. Save store details to keep it.', 'info');
       } catch (err) { toast(errorText(err), 'error'); }
     });
-    document.getElementById('logo-remove').addEventListener('click', () => {
-      logoUrl = '';
-      renderLogo();
-      renderReceiptPreview();
-    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const data = new FormData(form);
-      if (!String(data.get('name') || '').trim()) {
-        showTab('store');
-        toast('Enter the store name', 'warning');
-        document.getElementById('s-name').focus();
+      // Every store detail is required: they print on receipts and ID cards.
+      const missing = missingStoreDetails({
+        name: data.get('name'), address: data.get('address'), phone: data.get('phone'),
+        email: data.get('email'), currency: data.get('currency'), logo_url: logoUrl,
+        receipt_header: data.get('receipt_header'), receipt_footer: data.get('receipt_footer'),
+      });
+      if (missing.length) {
+        const first = missing[0].field;
+        showTab(first.startsWith('receipt_') ? 'receipt' : 'store');
+        toast(storeProfileMessage(missing, 'save them'), 'warning');
+        const fieldIds = { name: 's-name', address: 's-address', phone: 's-phone', email: 's-email', currency: 's-currency', logo_url: 'logo-file', receipt_header: 's-rh', receipt_footer: 's-rf' };
+        document.getElementById(fieldIds[first])?.focus();
         return;
       }
       const taxRate = data.get('tax_rate') === '' ? 0 : parseFloat(data.get('tax_rate'));

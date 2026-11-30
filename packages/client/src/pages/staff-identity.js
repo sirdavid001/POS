@@ -1,6 +1,8 @@
 import { registerDelete, registerGet, registerPatch, registerPost } from '../register-badge.js';
 import { escapeAttribute, escapeHTML, toast } from '../utils.js';
 import { errorText } from '../user-errors.js';
+import '../../../shared/src/staff-card.css';
+import { renderStaffCard } from '../../../shared/src/staff-card.js';
 
 const roles = { admin: 'Store admin', manager: 'Manager', cashier: 'Cashier' };
 const validPhoto = (value) => /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value || '');
@@ -197,28 +199,14 @@ export function openSupervisorPin({ enabled, onUpdate }) {
   });
 }
 
-function showBadgeCard(overlay, profile, token, barcode) {
+function showBadgeCard(overlay, profile, store, token, barcode) {
   const panel = overlay.querySelector('[data-badge-content]');
   panel.innerHTML = `
     <p class="settings-help">Print or save this card now. The barcode won’t be shown again. Treat it like a key to the register.</p>
-    <div class="staff-card-sheet">
-      <section class="staff-card-face staff-card-front" aria-label="Front of staff card">
-        <div class="staff-card-store"><img src="./brand/quickpos-mark.svg" alt="" width="20" height="20"><strong>${escapeHTML(profile.store_name)}</strong></div>
-        <div class="staff-card-person"><div class="staff-card-photo">${avatar(profile)}</div><div>
-          <h3>${escapeHTML(profile.name)}</h3><p>${escapeHTML(roles[profile.role] || profile.role)}</p>
-        </div></div>
-        <span>QuickPOS staff identification</span>
-      </section>
-      <section class="staff-card-face staff-card-back" aria-label="Back of staff card">
-        <strong>Register access</strong>
-        <svg data-print-barcode role="img" aria-label="Staff badge barcode"></svg>
-        <span>If found, return this card to ${escapeHTML(profile.store_name)}.</span>
-      </section>
-    </div>
+    <div data-card-slot></div>
     <button type="button" class="btn btn-primary" data-print-card>Print or save as PDF</button>
     <p class="field-help">Print both sides at actual size. Use Print → Save as PDF to keep a copy.</p>`;
-  const svg = panel.querySelector('[data-print-barcode]');
-  barcode(svg, token, { format: 'CODE128', displayValue: false, width: 2, height: 55, margin: 20, marginTop: 6, marginBottom: 6 });
+  renderStaffCard(panel.querySelector('[data-card-slot]'), { profile, store, badge: token, barcode });
   panel.querySelector('[data-print-card]').addEventListener('click', () => {
     document.body.classList.add('staff-card-printing');
     try { window.print(); }
@@ -227,34 +215,46 @@ function showBadgeCard(overlay, profile, token, barcode) {
 }
 
 export async function openStaffBadge({ id, onUpdate }) {
-  const { profile } = await registerGet(`/badges/${id}`);
+  const { profile, card } = await registerGet(`/badges/${id}`);
+  // Cards are issued only once the store's logo and contact details, and the
+  // staff member's photo, are in place.
+  const cardReady = card?.ready !== false;
   const overlay = makeDialog('Staff ID card', `
     <div class="staff-profile-summary"><div class="staff-photo">${avatar(profile)}</div><div>
       <strong>${escapeHTML(profile.name)}</strong>
       <p>${escapeHTML(roles[profile.role] || profile.role)} • ${profile.staff_badge_issued_at ? 'Badge active' : 'No active badge'}</p>
     </div></div>
     <div data-badge-content>
-      <p class="settings-help">${profile.staff_badge_issued_at ? 'Issuing a replacement immediately invalidates the current card and its register access.' : 'Issue a printable card for this staff member.'}</p>
+      <p class="settings-help">${!cardReady ? escapeHTML(card.message) : profile.staff_badge_issued_at ? 'Issuing a replacement immediately invalidates the current card and its register access.' : 'Issue a printable card for this staff member.'}</p>
       <div class="register-actions">
-        <button class="btn btn-primary" type="button" data-issue-badge ${profile.is_active ? '' : 'disabled'}>${profile.staff_badge_issued_at ? 'Replace and print badge' : 'Issue and print badge'}</button>
+        <button class="btn btn-primary" type="button" data-issue-badge ${profile.is_active && cardReady ? '' : 'disabled'}>${profile.staff_badge_issued_at ? 'Replace and print badge' : 'Issue and print badge'}</button>
+        ${!cardReady && card?.missing_store_details?.length ? '<a class="btn btn-ghost" href="#/settings" data-open-store-settings>Open store settings</a>' : ''}
         ${profile.staff_badge_issued_at ? '<button class="btn btn-ghost" type="button" data-revoke-badge>Revoke badge</button>' : ''}
       </div>
       <p role="status" class="register-message"></p>
     </div>`);
   const status = overlay.querySelector('[role=status]');
   const actions = [...overlay.querySelectorAll('[data-badge-content] button')];
+  const issueButton = overlay.querySelector('[data-issue-badge]');
+  let busy = false;
   async function run(work) {
-    if (actions.some((button) => button.disabled)) return;
+    if (busy) return;
+    busy = true;
     actions.forEach((button) => { button.disabled = true; });
     status.textContent = 'Working…';
     try { await work(); }
     catch (error) { status.textContent = errorText(error, 'Could not update this badge.'); }
-    finally { actions.forEach((button) => { button.disabled = false; }); }
+    finally {
+      busy = false;
+      actions.forEach((button) => { button.disabled = false; });
+      issueButton.disabled = !profile.is_active || !cardReady;
+    }
   }
+  overlay.querySelector('[data-open-store-settings]')?.addEventListener('click', () => overlay.remove());
   overlay.querySelector('[data-issue-badge]').addEventListener('click', () => run(async () => {
     const { default: barcode } = await import('jsbarcode');
-    const { badge, profile: issued } = await registerPost(`/badges/${profile.id}`, {});
-    if (overlay.isConnected) showBadgeCard(overlay, issued, badge, barcode);
+    const { badge, profile: issued, card: issuedCard } = await registerPost(`/badges/${profile.id}`, {});
+    if (overlay.isConnected) showBadgeCard(overlay, issued, issuedCard.store, badge, barcode);
     onUpdate?.();
   }));
   overlay.querySelector('[data-revoke-badge]')?.addEventListener('click', () => run(async () => {

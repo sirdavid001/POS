@@ -1,0 +1,92 @@
+/* Staff ID card shared by the POS app and the website. Printed at credit-card
+   size; colours are fixed so the card prints the same in light or dark mode. */
+.qp-id-sheet {
+  --qp-id-ink: #13232f;
+  --qp-id-muted: #55687a;
+  --qp-id-band: #0f3a46;
+  --qp-id-band-2: #165a6b;
+  --qp-id-accent: #f2a541;
+  --qp-id-line: #d4dee4;
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem; margin-block: 1rem;
+}
+.qp-id-card {
+  box-sizing: border-box; position: relative; width: 85.6mm; max-width: 100%; aspect-ratio: 85.6 / 54;
+  display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid #c3d0d8; border-radius: 3mm; background: #fff; color: var(--qp-id-ink);
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif; font-size: 9px; line-height: 1.3;
+  box-shadow: 0 1px 2px rgb(15 35 50 / .08), 0 8px 24px rgb(15 35 50 / .12);
+  print-color-adjust: exact; -webkit-print-color-adjust: exact;
+}
+.qp-id-card * { box-sizing: border-box; margin: 0; }
+
+/* Front */
+.qp-id-band {
+  display: flex; align-items: center; gap: 2.5mm; padding: 2.6mm 3.2mm;
+  background: linear-gradient(120deg, var(--qp-id-band), var(--qp-id-band-2)); color: #fff;
+  border-bottom: .9mm solid var(--qp-id-accent);
+}
+.qp-id-logo {
+  flex: 0 0 auto; width: 10.5mm; height: 10.5mm; display: grid; place-items: center;
+  border-radius: 2mm; background: #fff; overflow: hidden;
+}
+.qp-id-logo img { width: 100%; height: 100%; object-fit: contain; padding: .6mm; }
+.qp-id-store { display: grid; min-width: 0; }
+.qp-id-store strong {
+  font-size: 11px; font-weight: 800; letter-spacing: .02em; line-height: 1.15; text-transform: uppercase;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.qp-id-store strong.qp-id-long { font-size: 9px; }
+.qp-id-store span { font-size: 7px; letter-spacing: .16em; text-transform: uppercase; opacity: .85; }
+.qp-id-body { position: relative; flex: 1; display: flex; align-items: center; gap: 3mm; padding: 2.4mm 3.2mm 1.6mm; min-height: 0; overflow: hidden; }
+.qp-id-body > * { position: relative; }
+.qp-id-watermark {
+  position: absolute; right: -4mm; bottom: -6mm; width: 30mm; height: 30mm;
+  object-fit: contain; opacity: .07; pointer-events: none;
+}
+.qp-id-photo {
+  flex: 0 0 auto; width: 18mm; height: 22mm; display: grid; place-items: center; overflow: hidden;
+  border: .5mm solid #fff; border-radius: 2mm; background: #e6eef2; color: var(--qp-id-band);
+  font-size: 15px; font-weight: 800; box-shadow: 0 0 0 .3mm var(--qp-id-line);
+}
+.qp-id-photo img { width: 100%; height: 100%; object-fit: cover; }
+.qp-id-person { display: grid; gap: 1.1mm; min-width: 0; }
+.qp-id-name { font-size: 12.5px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.qp-id-role {
+  justify-self: start; padding: .5mm 1.8mm; border-radius: 99px; background: #fdf1de; color: #7a4a06;
+  font-size: 7px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+}
+.qp-id-facts { display: grid; grid-template-columns: auto auto; justify-content: start; gap: .4mm 4mm; }
+.qp-id-facts div { display: grid; }
+.qp-id-facts dt { font-size: 6px; letter-spacing: .12em; text-transform: uppercase; color: var(--qp-id-muted); }
+.qp-id-facts dd { font-size: 8.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.qp-id-foot {
+  padding: 1.3mm 3.2mm; border-top: 1px solid var(--qp-id-line); background: #f5f8fa;
+  color: var(--qp-id-muted); font-size: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Back */
+.qp-id-back { padding: 0 0 0; }
+.qp-id-back-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 2mm; padding: 2mm 3.2mm;
+  background: var(--qp-id-band); color: #fff; border-bottom: .9mm solid var(--qp-id-accent);
+}
+.qp-id-back-head strong { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
+.qp-id-back-head span { font-size: 6.5px; opacity: .85; }
+.qp-id-barcode { display: block; width: calc(100% - 6.4mm); height: 13mm; margin: 2mm 3.2mm 1mm; }
+.qp-id-return { flex: 1; display: grid; align-content: start; gap: .8mm; padding: 0 3.2mm; font-size: 7.5px; color: var(--qp-id-muted); }
+.qp-id-return strong { color: var(--qp-id-ink); }
+.qp-id-address { color: var(--qp-id-ink); font-weight: 600; overflow-wrap: anywhere; }
+.qp-id-sign {
+  display: flex; align-items: flex-end; justify-content: flex-end; gap: 2mm; margin: auto 3.2mm 1.4mm;
+  font-size: 6.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--qp-id-muted);
+}
+.qp-id-sign span { width: 28mm; border-bottom: 1px solid #9fb1bd; }
+.qp-id-terms {
+  padding: 1.2mm 3.2mm; border-top: 1px solid var(--qp-id-line); background: #f5f8fa;
+  color: var(--qp-id-muted); font-size: 6.5px;
+}
+
+@media print {
+  .qp-id-sheet { display: grid; gap: 8mm; margin: 0; }
+  .qp-id-card { width: 85.6mm; height: 54mm; box-shadow: none; break-inside: avoid; }
+}

@@ -6,6 +6,7 @@ import { validate } from '../../middleware/validate.js';
 import { query } from '../../config/database.js';
 import { isStaffPhoto } from '../../../../shared/src/staff-photo.js';
 import { profileSchema, storeSchema } from './schema.js';
+import { missingStoreDetails, storeProfileMessage } from '../../../../shared/src/store-profile.js';
 
 const router = Router();
 
@@ -18,21 +19,87 @@ function addUpdate(updates, params, column, value, expression = null) {
   updates.push(`${column} = ${expression || `$${params.length}`}`);
 }
 
+function storeProfile(store) {
+  const missing = missingStoreDetails(store);
+  return { complete: missing.length === 0, missing };
+}
+
+// Store details are open to the owner even before activation or after the
+// paid term ends: they must be complete before any payment can start.
 router.get('/overview', async (req, res, next) => {
   try {
-    if (!req.subscription?.can_write) {
-      return res.json({ user: req.user, store: null, subscription: req.subscription });
-    }
     const storeResult = await query(
       'SELECT * FROM stores WHERE id = $1',
       [req.user.store_id]
     );
+    const store = storeResult.rows[0] || null;
 
     res.json({
       user: req.user,
-      store: storeResult.rows[0] || null,
+      store,
+      store_profile: storeProfile(store),
       subscription: req.subscription,
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.patch('/store', validate(storeSchema), async (req, res, next) => {
+  try {
+    const {
+      name,
+      address,
+      phone,
+      email,
+      tax_rate: taxRate,
+      currency,
+      logo_url: logoUrl,
+      receipt_header: receiptHeader,
+      receipt_footer: receiptFooter,
+    } = req.body;
+    const current = (await query('SELECT * FROM stores WHERE id = $1', [req.user.store_id])).rows[0];
+    if (!current) return res.status(404).json({ error: 'Store not found' });
+
+    const changes = {
+      name,
+      address,
+      phone,
+      email: typeof email === 'string' ? email.toLowerCase() : email,
+      tax_rate: taxRate,
+      currency,
+      logo_url: logoUrl,
+      receipt_header: receiptHeader,
+      receipt_footer: receiptFooter,
+    };
+    const merged = { ...current };
+    for (const [column, value] of Object.entries(changes)) {
+      if (value !== undefined) merged[column] = value;
+    }
+    const missing = missingStoreDetails(merged);
+    if (missing.length) {
+      return res.status(400).json({
+        error: storeProfileMessage(missing, 'save them'),
+        code: 'STORE_PROFILE_INCOMPLETE',
+        missing,
+      });
+    }
+
+    const updates = [];
+    const params = [];
+    for (const [column, value] of Object.entries(changes)) addUpdate(updates, params, column, value);
+    params.push(req.user.store_id);
+    const result = await query(
+      `UPDATE stores SET
+         ${updates.join(', ')},
+         updated_at = NOW()
+       WHERE id = $${params.length}
+       RETURNING *`,
+      params
+    );
+
+    const store = result.rows[0];
+    res.json({ store, store_profile: storeProfile(store), subscription: req.subscription });
   } catch (error) {
     next(error);
   }
@@ -87,50 +154,6 @@ router.patch('/profile', validate(profileSchema), async (req, res, next) => {
       },
       subscription: req.subscription,
     });
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.patch('/store', validate(storeSchema), async (req, res, next) => {
-  try {
-    const {
-      name,
-      address,
-      phone,
-      email,
-      tax_rate: taxRate,
-      currency,
-      receipt_header: receiptHeader,
-      receipt_footer: receiptFooter,
-    } = req.body;
-    const updates = [];
-    const params = [];
-
-    addUpdate(updates, params, 'name', name);
-    addUpdate(updates, params, 'address', address);
-    addUpdate(updates, params, 'phone', phone);
-    addUpdate(updates, params, 'email', typeof email === 'string' ? email.toLowerCase() : email);
-    addUpdate(updates, params, 'tax_rate', taxRate);
-    addUpdate(updates, params, 'currency', currency?.toUpperCase());
-    addUpdate(updates, params, 'receipt_header', receiptHeader);
-    addUpdate(updates, params, 'receipt_footer', receiptFooter);
-
-    if (updates.length === 0) {
-      return res.status(400).json({ error: 'Provide at least one store field to update' });
-    }
-
-    params.push(req.user.store_id);
-    const result = await query(
-      `UPDATE stores SET
-         ${updates.join(', ')},
-         updated_at = NOW()
-       WHERE id = $${params.length}
-       RETURNING *`,
-      params
-    );
-
-    res.json({ store: result.rows[0], subscription: req.subscription });
   } catch (error) {
     next(error);
   }

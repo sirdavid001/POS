@@ -1,0 +1,36 @@
+/* Store settings form: logo upload and required-field hints. */
+.store-logo-field {
+  display: grid; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+}
+.store-logo-label { color: var(--color-text); font-size: 13px; font-weight: 750; }
+.store-logo-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.store-logo-preview {
+  width: 88px; height: 88px; flex: none; display: grid; place-items: center; overflow: hidden;
+  border: 1px dashed var(--line); border-radius: 14px; background: #fff; color: var(--muted);
+  font-size: 12px; font-weight: 650; text-align: center; padding: 6px;
+}
+.store-logo-preview img { width: 100%; height: 100%; object-fit: contain; }
+.store-logo-preview:has(img) { border-style: solid; }
+.store-logo-actions { display: grid; gap: 6px; min-width: 0; flex: 1 1 14rem; }
+.store-logo-actions .button { justify-self: start; min-height: 44px; cursor: pointer; }
+.store-logo-actions p, .store-logo-status { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.store-logo-status:empty { display: none; }
+/* The file picker stays focusable for keyboards; its label is the visible button. */
+.store-logo-actions { position: relative; }
+.account-form .store-logo-input {
+  position: absolute; top: 0; left: 0; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.store-logo-input:focus-visible + p { outline: 2px solid var(--color-primary-light); outline-offset: 3px; }
+.store-logo-field:has(.store-logo-input:focus-visible) .button { outline: 2px solid var(--color-primary-light); outline-offset: 3px; }
+.field-optional { color: var(--muted); font-size: 12px; font-weight: 600; }
+.store-receipt-help { margin: 4px 0 -4px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.account-form textarea::placeholder, .account-form input::placeholder { color: var(--muted); opacity: .75; }
+.store-details-step { margin-top: 8px; }
+.store-details-step .account-panel-heading p { margin-top: 6px; color: var(--muted); line-height: 1.6; }
+
+/* Four setup steps now (account, store details, activation, download). */
+.activation-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .activation-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

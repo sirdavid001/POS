@@ -4,6 +4,12 @@ import { query } from '../../config/database.js';
 import { authenticate, authorize } from '../../middleware/auth.js';
 import { requireActiveSubscription } from '../../middleware/subscription.js';
 import { isStaffPhoto } from '../../../../shared/src/staff-photo.js';
+import {
+  STORE_CURRENCY_CODES,
+  isStoreLogo,
+  missingStoreDetails,
+  storeProfileMessage,
+} from '../../../../shared/src/store-profile.js';
 
 const router = Router();
 router.use(authenticate);
@@ -20,21 +26,30 @@ router.get('/store', async (req, res, next) => {
 // PATCH update store settings
 router.patch('/store', authorize('admin'), async (req, res, next) => {
   try {
-    const { name, address, phone, email, tax_rate, currency, logo_url, receipt_header, receipt_footer } = req.body;
-    // Logo: empty string removes it; otherwise an HTTPS URL or a small inline image.
-    if (logo_url !== undefined && logo_url !== null && logo_url !== '') {
-      const value = String(logo_url);
-      const isInlineImage = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value) && value.length <= 300000;
-      const isHttps = /^https:\/\/[^\s]+$/i.test(value) && value.length <= 2048;
-      if (!isInlineImage && !isHttps) {
-        return res.status(400).json({ error: 'Logo must be a PNG, JPG or WebP image under 200 KB' });
-      }
+    const { name, address, phone, email, tax_rate, logo_url, receipt_header, receipt_footer } = req.body;
+    const currency = req.body.currency == null ? req.body.currency : String(req.body.currency).trim().toUpperCase();
+    // Logo: an HTTPS URL or a small inline image. It prints on receipts and ID cards, so it cannot be removed.
+    if (logo_url !== undefined && logo_url !== null && logo_url !== '' && !isStoreLogo(logo_url)) {
+      return res.status(400).json({ error: 'Logo must be a PNG, JPG or WebP image under 200 KB' });
     }
     if (tax_rate !== undefined && tax_rate !== null && (!Number.isFinite(Number(tax_rate)) || Number(tax_rate) < 0 || Number(tax_rate) > 100)) {
       return res.status(400).json({ error: 'Tax rate must be between 0 and 100' });
     }
-    if (currency !== undefined && currency !== null && !/^[A-Z]{3}$/.test(String(currency))) {
-      return res.status(400).json({ error: 'Currency must be a three-letter code such as NGN' });
+    if (currency !== undefined && currency !== null && !STORE_CURRENCY_CODES.includes(currency)) {
+      return res.status(400).json({ error: 'Choose Naira (₦) or US Dollar ($)' });
+    }
+    // Every store detail is required: they print on receipts and staff ID cards.
+    const current = (await query('SELECT * FROM stores WHERE id = $1', [req.user.store_id])).rows[0];
+    const merged = { ...current };
+    Object.entries({ name, address, phone, email, currency, logo_url, receipt_header, receipt_footer })
+      .forEach(([column, value]) => { if (value != null) merged[column] = value; });
+    const missing = missingStoreDetails(merged);
+    if (missing.length) {
+      return res.status(400).json({
+        error: storeProfileMessage(missing, 'save them'),
+        code: 'STORE_PROFILE_INCOMPLETE',
+        missing,
+      });
     }
     const result = await query(
       `UPDATE stores SET

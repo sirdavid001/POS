@@ -37,6 +37,19 @@ const manifest = {
   ],
 };
 
+// A 1x1 PNG: the smallest valid inline logo.
+const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+const completeStore = {
+  name: 'Example Store',
+  email: 'store@example.com',
+  phone: '+2348000000000',
+  address: '12 Market Road, Ikeja, Lagos',
+  currency: 'NGN',
+  logo_url: LOGO,
+  receipt_header: 'Welcome to Example Store',
+  receipt_footer: 'Thank you for shopping with us',
+};
+
 let currentUser;
 let currentSubscription;
 let store;
@@ -134,12 +147,11 @@ beforeEach(() => {
       };
     }
     if (sql.includes('UPDATE stores SET')) {
-      store = {
-        ...store,
-        name: params[0] ?? store.name,
-        address: params[1] ?? store.address,
-        phone: params[2] ?? store.phone,
-      };
+      const changes = {};
+      for (const [, column, index] of sql.matchAll(/(\w+) = \$(\d+)/g)) {
+        if (column !== 'id') changes[column] = params[Number(index) - 1];
+      }
+      store = { ...store, ...changes };
       return { rows: [store] };
     }
     return { rows: [] };
@@ -196,32 +208,73 @@ describe('website account and download gates', () => {
       const storeResponse = await request(server, '/account/store', {
         method: 'PATCH',
         headers: authHeaders(),
-        body: {
-          name: 'Updated Store',
-          address: '12 Market Road',
-          currency: 'ngn',
-        },
+        body: { ...completeStore, name: 'Updated Store', currency: 'ngn' },
       });
       expect(storeResponse.status).toBe(200);
       const body = await storeResponse.json();
       expect(body.store.name).toBe('Updated Store');
+      expect(body.store.currency).toBe('NGN');
+      expect(body.store_profile).toEqual({ complete: true, missing: [] });
     } finally {
       server.close();
     }
   });
 
-  test.each([true, false])('blocks account settings when store access is locked (initial activation: %s)', async (activationRequired) => {
+  test.each([true, false])('keeps store settings open but profile locked when access is locked (initial activation: %s)', async (activationRequired) => {
     currentSubscription = { can_write: false, activation_required: activationRequired };
     const server = await startServer();
     try {
       const overview = await request(server, '/account/overview', { headers: authHeaders() });
       expect(overview.status).toBe(200);
-      expect((await overview.json()).store).toBeNull();
+      const body = await overview.json();
+      expect(body.store.name).toBe('Example Store');
+      expect(body.store_profile.complete).toBe(false);
+      expect(body.store_profile.missing.map(({ field }) => field))
+        .toEqual(['logo_url', 'address', 'receipt_header', 'receipt_footer']);
+
       const update = await request(server, '/account/store', {
-        method: 'PATCH', headers: authHeaders(), body: { name: 'Updated Store' },
+        method: 'PATCH', headers: authHeaders(), body: completeStore,
       });
-      expect(update.status).toBe(402);
-      expect((await update.json()).code).toBe(activationRequired ? 'INITIAL_ACTIVATION_REQUIRED' : 'SUBSCRIPTION_EXPIRED');
+      expect(update.status).toBe(200);
+      expect((await update.json()).store_profile.complete).toBe(true);
+
+      const profile = await request(server, '/account/profile', {
+        method: 'PATCH', headers: authHeaders(), body: { name: 'Owner' },
+      });
+      expect(profile.status).toBe(402);
+      expect((await profile.json()).code).toBe(activationRequired ? 'INITIAL_ACTIVATION_REQUIRED' : 'SUBSCRIPTION_EXPIRED');
+    } finally {
+      server.close();
+    }
+  });
+
+  test('store settings cannot be saved with a detail missing', async () => {
+    const server = await startServer();
+    try {
+      const response = await request(server, '/account/store', {
+        method: 'PATCH', headers: authHeaders(), body: { ...completeStore, logo_url: undefined, address: '' },
+      });
+      expect(response.status).toBe(400);
+      const body = await response.json();
+      expect(body.code).toBe('STORE_PROFILE_INCOMPLETE');
+      expect(body.error).toBe('Complete your store settings to save them. Add your store logo and store address.');
+      expect(store.address).toBeUndefined();
+    } finally {
+      server.close();
+    }
+  });
+
+  test.each([
+    [{ currency: 'GBP' }, 'Choose Naira (₦) or US Dollar ($)'],
+    [{ logo_url: 'data:image/gif;base64,R0lGODlh' }, 'Upload a PNG, JPG or WebP logo under 200 KB'],
+  ])('store settings reject %o', async (change, message) => {
+    const server = await startServer();
+    try {
+      const response = await request(server, '/account/store', {
+        method: 'PATCH', headers: authHeaders(), body: { ...completeStore, ...change },
+      });
+      expect(response.status).toBe(400);
+      expect(JSON.stringify(await response.json())).toContain(message);
     } finally {
       server.close();
     }

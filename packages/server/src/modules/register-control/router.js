@@ -8,6 +8,7 @@ import { getClient, query } from '../../config/database.js';
 import { validate } from '../../middleware/validate.js';
 import { PostgresRateLimitStore } from '../../middleware/postgres-rate-limit-store.js';
 import { isStaffPhoto } from '../../../../shared/src/staff-photo.js';
+import { missingStoreDetails } from '../../../../shared/src/store-profile.js';
 import {
   RegisterError, assignCashierCode, audit, badgeDigest, canIssueBadge, canManageStaff, currentRegisterCredential, issueBadge,
   loadSession, presentRegisterBasket, presentSession, privileged, registerPolicy, resolveBadge, startSession,
@@ -89,9 +90,49 @@ router.get('/profiles/:id', validate(z.object({ params: memberParams })), route(
   res.json({ profile: await getMember({ query }, req.user, req.params.id) });
 }));
 
+// What a staff ID card prints: the store's logo and contact details, and the
+// staff member's photo. Cards are issued only when all of them are present.
+async function cardDetails(client, storeId, member) {
+  const { rows: [store] } = await client.query(
+    'SELECT id, name, logo_url, address, phone, email FROM stores WHERE id = $1',
+    [storeId]
+  );
+  const missing = missingStoreDetails(store, { forIdCard: true }).map(({ label }) => label);
+  const staffPhotoMissing = !isStaffPhoto(member.staff_photo);
+  return {
+    store: {
+      id: store?.id,
+      name: store?.name || '',
+      logo_url: store?.logo_url || '',
+      address: store?.address || '',
+      phone: store?.phone || '',
+      email: store?.email || '',
+    },
+    ready: missing.length === 0 && !staffPhotoMissing,
+    missing_store_details: missing,
+    staff_photo_missing: staffPhotoMissing,
+  };
+}
+
+function cardProblem(details, member) {
+  const parts = [];
+  if (details.missing_store_details.length) {
+    const labels = details.missing_store_details;
+    const list = labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels[0];
+    parts.push(`add the ${list} in Store settings`);
+  }
+  if (details.staff_photo_missing) parts.push(`add a photo for ${member.name}`);
+  return `Before issuing this ID card, ${parts.join(', and ')}.`;
+}
+
 router.get('/badges/:id', authorize('admin', 'manager'), validate(z.object({ params: memberParams })), route(async (req, res) => {
-  const { id, name, role, staff_badge_issued_at, is_active } = await getMember({ query }, req.user, req.params.id, { badge: true });
-  res.json({ profile: { id, name, role, staff_badge_issued_at, is_active } });
+  const member = await getMember({ query }, req.user, req.params.id, { badge: true });
+  const { id, name, role, staff_badge_issued_at, is_active } = member;
+  const card = await cardDetails({ query }, req.user.store_id, member);
+  res.json({
+    profile: { id, name, role, staff_badge_issued_at, is_active },
+    card: { ready: card.ready, message: card.ready ? '' : cardProblem(card, member), ...card },
+  });
 }));
 
 router.patch('/supervisor-pin', authorize('admin', 'manager'), validate(z.object({ body: z.object({
@@ -166,6 +207,8 @@ router.post('/badges/:id', authorize('admin', 'manager'), validate(z.object({ pa
   const result = await transaction(async (client) => {
     const member = await getMember(client, req.user, req.params.id, { badge: true, lock: true });
     if (!member.is_active) problem(409, 'Only active staff can receive a badge.', 'STAFF_INACTIVE');
+    const card = await cardDetails(client, req.user.store_id, member);
+    if (!card.ready) problem(409, cardProblem(card, member), 'ID_CARD_DETAILS_MISSING');
     const badge = issueBadge();
     await client.query(
       `UPDATE users SET staff_badge_hash = $1, staff_badge_issued_at = NOW()
@@ -174,7 +217,7 @@ router.post('/badges/:id', authorize('admin', 'manager'), validate(z.object({ pa
     );
     await audit(client, req.user, 'staff', member.id, 'staff_badge_issued', { subject_name: member.name });
     const profile = await getMember(client, req.user, member.id, { badge: true });
-    return { badge, profile };
+    return { badge, profile, card: { ...card, message: '' } };
   });
   res.status(201).json(result);
 }));

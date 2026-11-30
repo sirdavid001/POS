@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { STORE_CURRENCY_CODES, isStoreLogo } from '../../../../shared/src/store-profile.js';
 
 const optionalText = (max = 255) =>
   z.string()
@@ -54,7 +55,14 @@ export const storeSchema = z.object({
       .optional()
       .or(z.literal('').transform(() => null)),
     tax_rate: optionalTaxRate,
-    currency: z.string().trim().min(3).max(10).optional(),
+    currency: z.string()
+      .trim()
+      .toUpperCase()
+      .refine((value) => STORE_CURRENCY_CODES.includes(value), 'Choose Naira (₦) or US Dollar ($)')
+      .optional(),
+    logo_url: z.string()
+      .refine(isStoreLogo, 'Upload a PNG, JPG or WebP logo under 200 KB')
+      .optional(),
     receipt_header: optionalNullableText(1000),
     receipt_footer: optionalNullableText(1000),
   }).refine(

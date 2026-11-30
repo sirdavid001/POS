@@ -2,7 +2,7 @@ import { isStaffPhoto } from '../../shared/src/staff-photo.js';
 
 export function staffPhotoField(id, editing = false) {
   return `<div class="staff-portrait-field">
-    <label for="${id}">Staff photo <span>(optional)</span></label>
+    <label for="${id}">Staff photo <span>(needed for their ID card)</span></label>
     <p id="${id}-help">Use a clear face photo, like a passport portrait. JPG, PNG, or WebP, up to 5 MB. Do not upload the passport document itself.</p>
     <input type="file" id="${id}" accept="image/jpeg,image/png,image/webp" aria-describedby="${id}-help">
     <div class="staff-portrait-feedback">
