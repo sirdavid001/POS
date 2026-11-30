@@ -4,6 +4,7 @@
 
 import { api } from './api.js';
 import { escapeHTML, icons } from './utils.js';
+import { errorText } from './user-errors.js';
 
 const OPEN_POLL_MS = 5000;
 const BACKGROUND_POLL_MS = 60000;
@@ -137,7 +138,7 @@ async function loadThread({ initial = false } = {}) {
       setStatus('Live chat is not switched on yet. Email support@quickpos.com.ng for help.', 'warning');
       return;
     }
-    setStatus(initial ? `Could not load your chat. ${error.message}` : 'Reconnecting…', 'warning');
+    setStatus(initial ? `Could not load your chat. ${errorText(error)}` : 'Reconnecting…', 'warning');
   }
 }
 
@@ -160,7 +161,7 @@ async function sendMessage(form) {
     renderMessages();
     setStatus('Sent. Replies appear here.');
   } catch (error) {
-    setStatus(error.message || 'Your message was not sent. Try again.', 'warning');
+    setStatus(errorText(error, 'Your message was not sent. Try again.'), 'warning');
   } finally {
     chat.sending = false;
     button.disabled = false;

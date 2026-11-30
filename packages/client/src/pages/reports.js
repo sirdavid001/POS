@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { renderLayout } from './layout.js';
 import { downloadCSV, escapeHTML, formatCurrency, toast } from '../utils.js';
 import { showStoreStatementModal } from './store-statement.js';
+import { errorText } from '../user-errors.js';
 
 const PRESETS = [
   ['today', 'Today'],
@@ -236,7 +237,7 @@ export async function renderReports() {
       renderInsights(insights);
     } catch (err) {
       insights = null;
-      document.getElementById('report-stats').innerHTML = `<div class="stat-card report-error" role="alert">${escapeHTML(err.message || 'Could not load reports')}. Check the connection and try again.</div>`;
+      document.getElementById('report-stats').innerHTML = `<div class="stat-card report-error" role="alert">${escapeHTML(errorText(err, 'Could not load reports'))}. Check the connection and try again.</div>`;
       ['report-payments', 'report-cashiers', 'report-products'].forEach((id) => { document.getElementById(id).innerHTML = ''; });
     }
     loadDaily();

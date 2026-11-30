@@ -3,6 +3,7 @@ import { saveSubscription } from '../entitlement.js';
 import { toast } from '../utils.js';
 import { hasCompletedPermissionSetup } from '../permissions.js';
 import { attemptSync } from '../sync.js';
+import { errorText } from '../user-errors.js';
 
 const authBrand = `
   <div class="auth-brand">
@@ -75,7 +76,7 @@ export function renderLoginPage() {
       toast('Welcome back, ' + data.user.name + '!', 'success');
       window.location.hash = hasCompletedPermissionSetup() ? '#/dashboard' : '#/permissions';
     } catch (err) {
-      toast(err.message || 'Login failed', 'error');
+      toast(errorText(err, 'Login failed'), 'error');
       btn.disabled = false;
       btn.textContent = 'Sign In';
     }
@@ -126,7 +127,7 @@ export function renderForgotPasswordPage() {
         <a class="btn btn-primary btn-lg" href="#/login" style="width:100%;">Back to Sign In</a>
       `;
     } catch (error) {
-      toast(error.message || 'Could not request a password reset', 'error');
+      toast(errorText(error, 'Could not request a password reset'), 'error');
       button.disabled = false;
       button.textContent = 'Send Reset Link';
     }
@@ -192,7 +193,7 @@ export function renderResetPasswordPage() {
       toast(result.message, 'success');
       window.location.hash = '#/login';
     } catch (error) {
-      toast(error.message || 'Could not reset password', 'error');
+      toast(errorText(error, 'Could not reset password'), 'error');
       button.disabled = false;
       button.textContent = 'Reset Password';
     }

@@ -10,6 +10,7 @@ import { resolveApiBase } from '../../shared/src/api.js';
 import { canIssueStaffCard } from '../../shared/src/staff-card-access.js';
 import { staffPhotoField, bindStaffPhotoField, readStaffPhoto } from './staff-photo-field.js';
 import './staff-photo-field.css';
+import { errorText } from './user-errors.js';
 
 const root = document.querySelector('[data-account-root]');
 let paidThrough = Infinity;
@@ -375,7 +376,7 @@ function showAccountStaffEditModal(member) {
       close();
       await loadPortal('Staff account updated.');
     } catch (error) {
-      status.textContent = error.message || 'Could not update staff account';
+      status.textContent = errorText(error, 'Could not update staff account');
       button.disabled = false;
       button.textContent = 'Save staff account';
     }
@@ -486,7 +487,7 @@ function renderSignIn({ createdEmail = '', message = '' } = {}) {
       window.history.replaceState({}, '', `#${section}`);
       await loadPortal('', { focus: true });
     } catch (error) {
-      setFlash(error.message || 'Could not sign in', 'error');
+      setFlash(errorText(error, 'Could not sign in'), 'error');
       button.disabled = false;
       button.textContent = 'Sign in';
     }
@@ -572,7 +573,7 @@ function renderRegister() {
         privacy_acknowledged: form.has('consent'),
       });
     } catch (error) {
-      setFlash(error.message || 'Could not create account', 'error');
+      setFlash(errorText(error, 'Could not create account'), 'error');
       return;
     } finally {
       button.disabled = false;
@@ -626,7 +627,7 @@ function renderForgotPassword() {
       setFlash(result.message, 'success');
       event.target.reset();
     } catch (error) {
-      setFlash(error.message || 'Could not request reset link', 'error');
+      setFlash(errorText(error, 'Could not request reset link'), 'error');
     } finally {
       button.disabled = false;
       button.textContent = 'Send reset link';
@@ -679,7 +680,7 @@ function renderResetPassword() {
         renderSignIn();
       }, 900);
     } catch (error) {
-      setFlash(error.message || 'Could not reset password', 'error');
+      setFlash(errorText(error, 'Could not reset password'), 'error');
       button.disabled = false;
       button.textContent = 'Reset password';
     }
@@ -1349,7 +1350,7 @@ function attachStaffCardHandlers() {
       try {
         const { openWebsiteStaffCard } = await import('./staff-card.js');
         await openWebsiteStaffCard(siteApi, Number(button.dataset.accountStaffCard), button);
-      } catch (error) { setFlash(error.message || 'Could not open the staff card.', 'error'); }
+      } catch (error) { setFlash(errorText(error, 'Could not open the staff card.'), 'error'); }
       finally { button.disabled = false; }
     });
   });
@@ -1382,7 +1383,7 @@ function attachPortalHandlers() {
       siteApi.updateUser(result.user);
       await loadPortal('Account profile updated.');
     } catch (error) {
-      setFlash(error.message || 'Could not update profile', 'error');
+      setFlash(errorText(error, 'Could not update profile'), 'error');
       button.disabled = false;
       button.textContent = 'Save account';
     }
@@ -1399,7 +1400,7 @@ function attachPortalHandlers() {
       await siteApi.patch('/account/store', payload);
       await loadPortal('Store settings updated.');
     } catch (error) {
-      setFlash(error.message || 'Could not update store settings', 'error');
+      setFlash(errorText(error, 'Could not update store settings'), 'error');
       button.disabled = false;
       button.textContent = 'Save store settings';
     }
@@ -1419,7 +1420,7 @@ function attachPortalHandlers() {
       await siteApi.post('/settings/users', payload);
       await loadPortal(`${payload.name} was added as a ${payload.role}.`);
     } catch (error) {
-      setFlash(error.message || 'Could not create staff account', 'error');
+      setFlash(errorText(error, 'Could not create staff account'), 'error');
       button.disabled = false;
       button.textContent = 'Create staff account';
     }
@@ -1447,7 +1448,7 @@ function attachPortalHandlers() {
         await siteApi.delete(`/account/staff/${staffId}`);
         await loadPortal('Staff account deleted.');
       } catch (error) {
-        setFlash(error.message || 'Could not archive staff account', 'error');
+        setFlash(errorText(error, 'Could not archive staff account'), 'error');
         button.disabled = false;
         button.textContent = originalText;
       }
@@ -1568,7 +1569,7 @@ function attachCheckoutHandler() {
         }, { once: true });
       } catch (error) {
         restoreCheckout();
-        requestError.textContent = error.message || 'Could not start checkout. Please try again.';
+        requestError.textContent = errorText(error, 'Could not start checkout. Please try again.');
         requestError.hidden = false;
         requestError.focus();
       }
@@ -1629,7 +1630,7 @@ async function loadDownloads() {
     target.innerHTML = `
       <div class="release-error">
         <span class="platform-icon"></span>
-        <div><h3>Downloads are not available yet</h3><p>${escapeHtml(error.message || 'Please try again shortly or contact support.')}</p></div>
+        <div><h3>Downloads are not available yet</h3><p>${escapeHtml(errorText(error, 'Please try again shortly or contact support.'))}</p></div>
         <a class="button button-secondary" href="/support">Contact support</a>
       </div>
     `;
@@ -1718,7 +1719,7 @@ async function loadPortal(flash = '', { focus = false } = {}) {
   } catch (error) {
     siteApi.clearSession();
     renderSignIn();
-    setFlash(error.message || 'Session expired. Please sign in again.', 'error');
+    setFlash(errorText(error, 'Session expired. Please sign in again.'), 'error');
   }
 }
 
@@ -1763,7 +1764,7 @@ async function bootstrap() {
     try {
       flash = await confirmReturnedPayment(payment);
     } catch (error) {
-      flash = { message: error.message || 'Couldn’t check this payment right now.', type: 'error' };
+      flash = { message: errorText(error, 'Couldn’t check this payment right now.'), type: 'error' };
     }
     await loadPortal(flash, { focus: true });
   } finally {

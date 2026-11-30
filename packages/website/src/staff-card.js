@@ -1,4 +1,5 @@
 import './staff-card.css';
+import { errorText } from './user-errors.js';
 
 const titles = { admin: 'Store admin', manager: 'Manager', cashier: 'Cashier' };
 const tag = (name, className, value) => {
@@ -88,7 +89,7 @@ export async function openWebsiteStaffCard(api, id, opener) {
     [issue, revoke, close].forEach(button => { button.disabled = true; });
     status.textContent = 'Working…';
     try { await action(); }
-    catch (error) { status.textContent = error.message || 'Could not update this card. Try again.'; }
+    catch (error) { status.textContent = errorText(error, 'Could not update this card. Try again.'); }
     finally {
       busy = false;
       [revoke, close].forEach(button => { button.disabled = false; });

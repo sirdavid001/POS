@@ -91,5 +91,6 @@ export function providerError(error, provider, fallback = 'Payment provider requ
   const wrapped = new Error(`${provider} could not complete the request: ${message}`);
   wrapped.statusCode = error.response?.status >= 400 && error.response?.status < 500 ? 400 : 502;
   wrapped.code = 'PAYMENT_PROVIDER_ERROR';
+  wrapped.publicMessage = `${provider} could not complete the request. Please try again or choose another payment option.`;
   return wrapped;
 }

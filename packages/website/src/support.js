@@ -1,5 +1,6 @@
 import { track } from '@vercel/analytics';
 import { resolveApiBase } from '../../shared/src/api.js';
+import { errorText } from './user-errors.js';
 
 const SUPPORT_EMAIL = 'support@quickpos.com.ng';
 const form = document.getElementById('support-form');
@@ -120,7 +121,7 @@ form?.addEventListener('submit', async (event) => {
       platform: payload.platform,
     });
   } catch (error) {
-    setAlert(`${error.message || 'Could not send support request'} You can still send it by email.`, 'error', `
+    setAlert(`${errorText(error, 'Could not send support request')} You can still send it by email.`, 'error', `
       <a href="${buildMailto(payload)}">Open email draft</a>
     `);
   } finally {

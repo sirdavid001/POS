@@ -4,6 +4,7 @@ import { getLastSyncAt, getOfflineQueueSummary } from '../offline.js';
 import { attemptSync } from '../sync.js';
 import { mountAnnouncements, mountSupportChat, supportChatButtonMarkup } from '../support-chat.js';
 import { ACCOUNT_PORTAL_URL, signOut } from './activation.js';
+import { errorText } from '../user-errors.js';
 
 // Render the sidebar + main content shell
 export function renderLayout(activePage) {
@@ -102,7 +103,7 @@ export function renderLayout(activePage) {
       } });
     } catch (error) {
       const { toast } = await import('../utils.js');
-      toast(error.message || 'Could not open your profile.', 'error');
+      toast(errorText(error, 'Could not open your profile.'), 'error');
     } finally { button.disabled = false; }
   });
 

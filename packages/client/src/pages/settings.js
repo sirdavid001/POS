@@ -5,6 +5,7 @@ import { registerGet, registerPatch } from '../register-badge.js';
 import { getSubscription } from '../entitlement.js';
 import { canIssueStaffCard } from '../../../shared/src/staff-card-access.js';
 import { SUPPORTED_CURRENCIES, escapeAttribute, escapeHTML, formatCurrency, icons, setStoreCurrency, toast } from '../utils.js';
+import { errorText } from '../user-errors.js';
 
 // Shrinks an uploaded logo to at most 240px so it stays small enough to store and print.
 async function resizeLogo(file) {
@@ -218,7 +219,7 @@ export async function renderSettings() {
       enabled = Boolean(store.badge_checkout_required);
       policyButton.disabled = false;
       paintPolicy();
-    }).catch((error) => { policyButton.textContent = 'Badge checkout unavailable'; policyStatus.textContent = error.message; });
+    }).catch((error) => { policyButton.textContent = 'Badge checkout unavailable'; policyStatus.textContent = errorText(error); });
     policyButton.addEventListener('click', async () => {
       const next = !enabled;
       if (!confirm(next
@@ -227,7 +228,7 @@ export async function renderSettings() {
       policyButton.disabled = true;
       policyStatus.textContent = 'Saving…';
       try { ({ enabled } = await registerPatch('/policy', { enabled: next })); paintPolicy(); }
-      catch (error) { policyStatus.textContent = error.message; }
+      catch (error) { policyStatus.textContent = errorText(error); }
       finally { policyButton.disabled = false; }
     });
   }
@@ -237,7 +238,7 @@ export async function renderSettings() {
     try {
       const { profile } = await registerGet('/profile');
       if (button.isConnected) openSupervisorPin({ enabled: profile.supervisor_pin_set });
-    } catch (error) { policyStatus.textContent = error.message; }
+    } catch (error) { policyStatus.textContent = errorText(error); }
     finally { button.disabled = false; }
   });
 
@@ -303,7 +304,7 @@ export async function renderSettings() {
         renderLogo();
         renderReceiptPreview();
         toast('Logo ready. Save store details to keep it.', 'info');
-      } catch (err) { toast(err.message, 'error'); }
+      } catch (err) { toast(errorText(err), 'error'); }
     });
     document.getElementById('logo-remove').addEventListener('click', () => {
       logoUrl = '';
@@ -337,7 +338,7 @@ export async function renderSettings() {
         });
         setStoreCurrency(data.get('currency'));
         toast('Settings saved', 'success');
-      } catch (err) { toast(err.message, 'error'); }
+      } catch (err) { toast(errorText(err), 'error'); }
     });
   }
 
@@ -412,7 +413,7 @@ export async function renderSettings() {
           try {
             if (button.dataset.badgeId) await openStaffBadge({ id, onUpdate: loadStaff });
             else await openStaffProfile({ id, self: id === user.id, onUpdate: loadStaff });
-          } catch (error) { toast(error.message, 'error'); }
+          } catch (error) { toast(errorText(error), 'error'); }
           finally { button.disabled = false; }
         });
       }
@@ -423,7 +424,7 @@ export async function renderSettings() {
             await api.patch(`/settings/users/${uid}`, { role: e.target.value });
             toast('Role updated', 'success');
             loadStaff();
-          } catch (err) { toast(err.message, 'error'); loadStaff(); }
+          } catch (err) { toast(errorText(err), 'error'); loadStaff(); }
         });
       });
 
@@ -435,7 +436,7 @@ export async function renderSettings() {
             await api.patch(`/settings/users/${uid}`, { is_active: newState });
             toast(`User ${newState ? 'activated' : 'deactivated'}`, 'success');
             loadStaff();
-          } catch (err) { toast(err.message, 'error'); }
+          } catch (err) { toast(errorText(err), 'error'); }
         });
       });
 
@@ -447,7 +448,7 @@ export async function renderSettings() {
             await api.delete(`/settings/users/${uid}`);
             toast('Staff member deleted', 'success');
             loadStaff();
-          } catch (err) { toast(err.message, 'error'); }
+          } catch (err) { toast(errorText(err), 'error'); }
         });
       });
 
@@ -522,7 +523,7 @@ export async function renderSettings() {
         overlay.remove();
         loadStaff();
       } catch (err) {
-        toast(err.message, 'error');
+        toast(errorText(err), 'error');
       }
     });
   }
@@ -586,7 +587,7 @@ export async function renderSettings() {
         overlay.remove();
         loadStaff();
       } catch (err) {
-        toast(err.message, 'error');
+        toast(errorText(err), 'error');
       }
     });
   });

@@ -11,6 +11,7 @@ import {
   removeOfflineQueueItem,
   updateOfflineQueueItem,
 } from './offline.js';
+import { errorText } from './user-errors.js';
 
 let activeSync = null;
 
@@ -39,7 +40,7 @@ export async function refreshOfflineSnapshot({ force = false } = {}) {
     return true;
   } catch (error) {
     setSyncState(isNetworkError(error) ? 'offline' : 'refresh-failed', {
-      message: error.message,
+      message: errorText(error),
     });
     return false;
   }
@@ -106,7 +107,7 @@ async function performSync({ manual = false } = {}) {
 
       const retryable = !error.status || error.status >= 500 || error.status === 409 || error.status === 429;
       updateOfflineQueueItem(queued.id, {
-        last_error: retryable ? null : (error.message || 'This change needs attention before it can sync'),
+        last_error: retryable ? null : (errorText(error, 'This change needs attention before it can sync')),
         retry_after: retryable ? new Date(Date.now() + 30_000).toISOString() : null,
       });
 
@@ -114,7 +115,7 @@ async function performSync({ manual = false } = {}) {
         needsAttention += 1;
         continue;
       }
-      setSyncState('retrying', { remaining: getOfflineQueueCount(), message: error.message });
+      setSyncState('retrying', { remaining: getOfflineQueueCount(), message: errorText(error) });
       break;
     }
   }

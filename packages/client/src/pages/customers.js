@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { renderLayout } from './layout.js';
 import { debounce, escapeAttribute, escapeHTML, formatCurrency, formatDate, formatDateTime, toast, icons } from '../utils.js';
+import { errorText } from '../user-errors.js';
 
 function fallbackStats(orders = []) {
   const completed = orders.filter((order) => order.status === 'completed');
@@ -86,7 +87,7 @@ export async function renderCustomers() {
             await api.delete('/customers/' + btn.dataset.id);
             toast('Customer deleted', 'success');
             loadCustomers();
-          } catch (err) { toast(err.message, 'error'); }
+          } catch (err) { toast(errorText(err), 'error'); }
         });
       });
       tbody.querySelectorAll('.edit-customer').forEach((btn) => {
@@ -94,7 +95,7 @@ export async function renderCustomers() {
           try {
             const { customer } = await api.get('/customers/' + btn.dataset.id);
             showCustomerModal(customer);
-          } catch (err) { toast(err.message || 'Could not load customer', 'error'); }
+          } catch (err) { toast(errorText(err, 'Could not load customer'), 'error'); }
         });
       });
     } catch { toast('Failed to load customers', 'error'); }
@@ -105,7 +106,7 @@ export async function renderCustomers() {
     try {
       data = await api.get('/customers/' + id);
     } catch (err) {
-      toast(err.message || 'Could not load customer', 'error');
+      toast(errorText(err, 'Could not load customer'), 'error');
       return;
     }
     const { customer, orders = [] } = data;
@@ -205,7 +206,7 @@ export async function renderCustomers() {
         toast(isEdit ? 'Customer updated' : 'Customer added', 'success');
         overlay.remove();
         loadCustomers();
-      } catch (err) { toast(err.message, 'error'); }
+      } catch (err) { toast(errorText(err), 'error'); }
     });
   }
 

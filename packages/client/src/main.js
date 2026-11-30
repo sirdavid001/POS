@@ -7,6 +7,10 @@ import { api } from './api.js';
 import { canAccessInstalledApp, redirectHostedEntry, renderInstallRequiredPage } from './installGate.js';
 import { toast } from './utils.js';
 import { initDialogs } from './dialog.js';
+import { watchUncaughtErrors } from './user-errors.js';
+
+// Crashes nobody caught still reach the server logs.
+watchUncaughtErrors();
 
 async function startApplication() {
   if (redirectHostedEntry()) return;

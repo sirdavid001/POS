@@ -2,6 +2,7 @@ import { api } from './api.js';
 import { openCameraScanner } from './scanner.js';
 import { escapeHTML } from './utils.js';
 import './pages/staff-identity.css';
+import { errorText } from './user-errors.js';
 
 const registerPath = '/register-control';
 export const isStaffBadge = (value) => /^QPB[0-9]{38}$/i.test(value);
@@ -70,7 +71,7 @@ export function openRegisterPrompt({ title, description, supervisor = false, ini
       overlay.remove();
     } catch (error) {
       if (overlay.isConnected) {
-        status.textContent = error.message || 'Could not verify. Try again.';
+        status.textContent = errorText(error, 'Could not verify. Try again.');
         const retry = credential.badge ? badgeInput : overlay.querySelector('[name=pin]');
         retry.value = '';
         retry.focus();

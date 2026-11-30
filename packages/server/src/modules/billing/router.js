@@ -208,6 +208,7 @@ function paymentNotComplete(message, transactionStatus) {
   const error = new Error(message);
   error.code = 'PAYMENT_NOT_COMPLETE';
   error.statusCode = 409;
+  error.publicMessage = message;
   error.paymentFailed = ['failed', 'cancelled', 'canceled', 'reversed'].includes(transactionStatus);
   return error;
 }

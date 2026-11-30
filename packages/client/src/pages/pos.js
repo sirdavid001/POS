@@ -13,6 +13,7 @@ import {
   resolveDiscount,
   roundMoney,
 } from '../pos-math.js';
+import { errorText } from '../user-errors.js';
 
 let cart = [];
 let products = [];
@@ -105,7 +106,7 @@ function addToCart(product) {
     badgeWork = badgeWork.then(async () => {
       if (register?.id !== current || !terminalRoot?.isConnected) return;
       try { await changeBasket('add', { id: product.id }); }
-      catch (error) { toast(error.message || 'Could not add item to the register.', 'error'); }
+      catch (error) { toast(errorText(error, 'Could not add item to the register.'), 'error'); }
     });
     return;
   }
@@ -130,7 +131,7 @@ function addToCart(product) {
 function handleBarcodeScan(barcode) {
   if (isStaffBadge(barcode)) {
     if (badgeMode && !register) {
-      openRegister(barcode).catch((error) => toast(error.message, 'error'));
+      openRegister(barcode).catch((error) => toast(errorText(error), 'error'));
     } else if (badgeMode) toast('Open an approval prompt before scanning a supervisor badge.', 'info');
     return;
   }
@@ -190,7 +191,7 @@ function checkoutCart() {
 function ensureRegister() {
   if (badgeMode === false) return true;
   if (badgeMode && register) return true;
-  if (badgeMode) openRegister().catch((error) => toast(error.message, 'error'));
+  if (badgeMode) openRegister().catch((error) => toast(errorText(error), 'error'));
   else toast('Wait for the register settings before adding items.', 'warning');
   return false;
 }
@@ -507,13 +508,13 @@ function showPaymentModal() {
       resetRegister(err);
       if (err.code === 'BASKET_CHANGED' || err.code === 'BADGE_SESSION_REQUIRED' || err.code === 'BADGE_MODE_DISABLED') {
         closePaymentModal();
-        toast(err.message, 'warning');
+        toast(errorText(err), 'warning');
         return;
       }
       if (err.code === 'SUBSCRIPTION_EXPIRED') {
         toast('QuickPOS is read-only until the store renews.', 'warning', 5000);
       } else {
-        toast(err.message || 'Payment failed', 'error');
+        toast(errorText(err, 'Payment failed'), 'error');
       }
       confirmBtn.disabled = false;
       confirmBtn.textContent = confirmLabel;
@@ -746,7 +747,7 @@ export async function renderPOS() {
   `;
   terminalRoot = content.querySelector('[data-pos-root]');
   const mountedRoot = terminalRoot;
-  terminalRoot.querySelector('[data-register-scan]').addEventListener('click', () => openRegister().catch((error) => toast(error.message, 'error')));
+  terminalRoot.querySelector('[data-register-scan]').addEventListener('click', () => openRegister().catch((error) => toast(errorText(error), 'error')));
   terminalRoot.querySelector('[data-register-lock]').addEventListener('click', async (event) => {
     const button = event.currentTarget;
     if (!register) return;
@@ -760,7 +761,7 @@ export async function renderPOS() {
     } catch (error) {
       if (!mountedRoot.isConnected) return;
       resetRegister(error);
-      toast(error.message, 'error');
+      toast(errorText(error), 'error');
     } finally { button.disabled = false; }
   });
 

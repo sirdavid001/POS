@@ -30,6 +30,7 @@ import downloadsRouter from './modules/downloads/router.js';
 import supportRouter from './modules/support/router.js';
 import syncRouter from './modules/sync/router.js';
 import platformRouter from './modules/platform/router.js';
+import clientErrorsRouter from './modules/client-errors/router.js';
 import { query } from './config/database.js';
 
 const app = express();
@@ -110,6 +111,7 @@ app.use('/api/v1/downloads', downloadsRouter);
 app.use('/api/v1/support', supportRouter);
 app.use('/api/v1/sync', syncRouter);
 app.use('/api/v1/platform', platformRouter);
+app.use('/api/v1/client-errors', clientErrorsRouter);
 
 const getHealthPayload = (overrides = {}) => ({
   status: 'ok',

@@ -13,6 +13,7 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
+import { errorText } from '../user-errors.js';
 
 // Register only what the revenue chart uses instead of all of Chart.js.
 Chart.register(BarController, BarElement, CategoryScale, Filler, LinearScale, LineController, LineElement, PointElement, Tooltip);
@@ -293,7 +294,7 @@ async function renderManagerDashboard() {
 
     renderLowStockAlert(lowStock.products, { canManageInventory: true });
   } catch (err) {
-    content.innerHTML = `<div class="empty-state"><p>Failed to load dashboard: ${escapeHTML(err.message)}</p></div>`;
+    content.innerHTML = `<div class="empty-state"><p>Failed to load dashboard: ${escapeHTML(errorText(err))}</p></div>`;
   }
 }
 
@@ -384,6 +385,6 @@ async function renderCashierDashboard() {
 
     renderLowStockAlert(lowStock.products);
   } catch (err) {
-    content.innerHTML = `<div class="empty-state"><p>Failed to load dashboard: ${escapeHTML(err.message)}</p></div>`;
+    content.innerHTML = `<div class="empty-state"><p>Failed to load dashboard: ${escapeHTML(errorText(err))}</p></div>`;
   }
 }

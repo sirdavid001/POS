@@ -2,6 +2,7 @@
 // arrow keys, or add a new customer without leaving the sale.
 import { api } from './api.js';
 import { debounce, escapeHTML, toast } from './utils.js';
+import { errorText } from './user-errors.js';
 
 const RESULT_LIMIT = 8;
 
@@ -181,7 +182,7 @@ export function mountCustomerPicker(root) {
         toast(`Added ${name}`, 'success');
       }
     } catch (err) {
-      toast(err.message || 'Could not add the customer', 'error');
+      toast(errorText(err, 'Could not add the customer'), 'error');
     } finally {
       saveButton.disabled = false;
     }

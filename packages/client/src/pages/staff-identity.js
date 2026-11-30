@@ -1,5 +1,6 @@
 import { registerDelete, registerGet, registerPatch, registerPost } from '../register-badge.js';
 import { escapeAttribute, escapeHTML, toast } from '../utils.js';
+import { errorText } from '../user-errors.js';
 
 const roles = { admin: 'Store admin', manager: 'Manager', cashier: 'Cashier' };
 const validPhoto = (value) => /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value || '');
@@ -52,7 +53,7 @@ function bindBusyForm(form, action) {
     button.disabled = true;
     status.textContent = 'Saving…';
     try { await action(new FormData(form)); }
-    catch (error) { status.textContent = error.message || 'Could not save. Try again.'; }
+    catch (error) { status.textContent = errorText(error, 'Could not save. Try again.'); }
     finally { button.disabled = false; }
   });
 }
@@ -96,7 +97,7 @@ export async function openStaffProfile({ id, self = false, onUpdate } = {}) {
       photo = resized;
       photoPreview.innerHTML = avatar({ ...profile, staff_photo: photo });
       status.textContent = 'Photo ready. Save your profile to apply it.';
-    } catch (error) { if (photoChange === revision) status.textContent = error.message || 'Could not read this photo.'; }
+    } catch (error) { if (photoChange === revision) status.textContent = errorText(error, 'Could not read this photo.'); }
     finally { if (photoChange === revision) submit.disabled = false; }
   });
   overlay.querySelector('[data-remove-photo]').addEventListener('click', () => {
@@ -156,7 +157,7 @@ export function openSupervisorPin({ enabled, onUpdate }) {
     if (!form.elements.password.reportValidity()) return;
     button.disabled = true;
     try { await save(null, form.elements.password.value); }
-    catch (error) { form.querySelector('[role=status]').textContent = error.message; }
+    catch (error) { form.querySelector('[role=status]').textContent = errorText(error); }
     finally { button.disabled = false; }
   });
 }
@@ -212,7 +213,7 @@ export async function openStaffBadge({ id, onUpdate }) {
     actions.forEach((button) => { button.disabled = true; });
     status.textContent = 'Working…';
     try { await work(); }
-    catch (error) { status.textContent = error.message || 'Could not update this badge.'; }
+    catch (error) { status.textContent = errorText(error, 'Could not update this badge.'); }
     finally { actions.forEach((button) => { button.disabled = false; }); }
   }
   overlay.querySelector('[data-issue-badge]').addEventListener('click', () => run(async () => {
@@ -296,7 +297,7 @@ export function mountActivity(panel) {
         </tr>`).join(''));
       next.hidden = !cursor;
       status.textContent = rows.children.length ? `${rows.children.length} events shown` : 'No matching activity yet.';
-    } catch (error) { if (current === generation) status.textContent = error.message || 'Could not load activity. Try again.'; }
+    } catch (error) { if (current === generation) status.textContent = errorText(error, 'Could not load activity. Try again.'); }
     finally { if (current === generation) next.disabled = false; }
   }
   type.addEventListener('change', () => { rows.replaceChildren(); next.hidden = true; load(); });

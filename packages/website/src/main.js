@@ -3,6 +3,10 @@ import { inject, track } from '@vercel/analytics';
 import { manifestFromGitHubRelease } from '../../shared/src/releases.js';
 import { resolveApiBase } from '../../shared/src/api.js';
 import { clearStoredSiteSession, readSiteSession, SITE_SESSION_EVENT } from './session.js';
+import { watchUncaughtErrors } from './user-errors.js';
+
+// Crashes nobody caught still reach the server logs.
+watchUncaughtErrors();
 
 inject();
 

@@ -1,4 +1,5 @@
 import './styles.css';
+import { createErrorReporter } from './user-errors.js';
 
 const app = document.getElementById('app');
 const liveStatus = document.getElementById('live-status');
@@ -21,6 +22,14 @@ function resolveApiBase(rawValue, { development = false } = {}) {
 const API_BASE = resolveApiBase(import.meta.env.VITE_API_URL, {
   development: import.meta.env.DEV,
 });
+
+// Errors people see: wording written for them, or a generic message with an
+// error ID whose full error is sent to the server logs.
+const { errorText, watchUncaughtErrors } = createErrorReporter({
+  app: 'console',
+  endpoint: `${API_BASE}/client-errors`,
+});
+watchUncaughtErrors();
 
 const SESSION_KEY = 'qp_control_access_token';
 const USER_KEY = 'qp_control_user';
@@ -513,8 +522,8 @@ async function exportCurrentList(kind, button) {
       announce(data.truncated ? 'Exported the first 5,000 payments' : `Exported ${(data.payments || []).length} payments`);
     }
   } catch (error) {
-    announce(`Export failed: ${error.message}`);
-    window.alert(`The export could not be prepared. ${error.message}`);
+    announce(`Export failed: ${errorText(error)}`);
+    window.alert(`The export could not be prepared. ${errorText(error)}`);
   } finally {
     button.disabled = false;
     button.innerHTML = label;
@@ -810,7 +819,7 @@ async function loadCurrentView({ focus = false } = {}) {
       content.innerHTML = migrationMarkup(state.view === 'inbox' ? 'Live chat' : 'Announcements');
       return;
     }
-    content.innerHTML = `<div class="error-state" role="alert"><strong>Could not load current data</strong><p>${escapeHtml(error.message)}</p><button class="button secondary" type="button" data-refresh>Try again</button></div>`;
+    content.innerHTML = `<div class="error-state" role="alert"><strong>Could not load current data</strong><p>${escapeHtml(errorText(error))}</p><button class="button secondary" type="button" data-refresh>Try again</button></div>`;
   } finally {
     state.loading = false;
   }
@@ -1006,8 +1015,8 @@ async function handleResendEmail(button) {
     await api.post(`/platform/stores/${encodeURIComponent(state.currentStoreId)}/emails`, { type });
     await reloadStoreDialog({ message: `${label} sent.`, focus: '[data-action-status]' });
   } catch (error) {
-    if (status) status.textContent = error.message;
-    announce(error.message);
+    if (status) status.textContent = errorText(error);
+    announce(errorText(error));
     button.disabled = false;
   }
 }
@@ -1215,7 +1224,7 @@ async function loadThread({ initial = false } = {}) {
     if (initial) {
       container.innerHTML = error.code === 'MIGRATION_REQUIRED'
         ? migrationMarkup('Live chat')
-        : `<div class="error-state" role="alert"><strong>Could not load this chat</strong><p>${escapeHtml(error.message)}</p></div>`;
+        : `<div class="error-state" role="alert"><strong>Could not load this chat</strong><p>${escapeHtml(errorText(error))}</p></div>`;
     }
   }
 }
@@ -1360,7 +1369,7 @@ function queueSearch(input) {
       if (input.value.trim() !== term) return;
       results.innerHTML = searchResultsMarkup(data, term);
     } catch (error) {
-      results.innerHTML = `<p class="muted-line">${escapeHtml(error.message)}</p>`;
+      results.innerHTML = `<p class="muted-line">${escapeHtml(errorText(error))}</p>`;
     }
   }, 250);
 }
@@ -1521,8 +1530,8 @@ async function verifyPayment(button) {
     if (state.currentStoreId && document.querySelector('[data-store-dialog]')?.open) await reloadStoreDialog({ message });
     else await loadCurrentView();
   } catch (error) {
-    announce(error.message);
-    window.alert(error.message);
+    announce(errorText(error));
+    window.alert(errorText(error));
     button.disabled = false;
     button.textContent = label;
   }
@@ -1711,7 +1720,7 @@ async function openStore(storeId) {
     const data = await fetchStoreDetail(storeId);
     content.innerHTML = storeDialogMarkup(data);
   } catch (error) {
-    content.innerHTML = `<div class="error-state" role="alert"><strong>Could not load store</strong><p>${escapeHtml(error.message)}</p><button class="button secondary" type="button" data-dialog-close>Close</button></div>`;
+    content.innerHTML = `<div class="error-state" role="alert"><strong>Could not load store</strong><p>${escapeHtml(errorText(error))}</p><button class="button secondary" type="button" data-dialog-close>Close</button></div>`;
   }
 }
 
@@ -1771,7 +1780,7 @@ async function handleSignIn(form) {
     api.clearSession();
     errorNode.textContent = error.message === 'Platform access required'
       ? 'This account does not have platform access.'
-      : error.message;
+      : errorText(error);
     form.querySelector('input')?.focus();
   } finally {
     submit.disabled = false;
@@ -1953,7 +1962,7 @@ document.addEventListener('click', async (event) => {
       await loadThread({ initial: true });
       await refreshInboxList();
     } catch (error) {
-      window.alert(error.message);
+      window.alert(errorText(error));
       conversationStatus.disabled = false;
     }
     return;
@@ -2132,8 +2141,8 @@ document.addEventListener('close', async (event) => {
     await action(event.target.querySelector('#confirm-reason-input')?.value.trim() || '');
     if (state.view !== 'overview' && state.view !== 'inbox') await loadCurrentView();
   } catch (error) {
-    announce(`Change failed: ${error.message}`);
-    window.alert(`The change could not be completed. ${error.message}`);
+    announce(`Change failed: ${errorText(error)}`);
+    window.alert(`The change could not be completed. ${errorText(error)}`);
   } finally {
     submit.disabled = false;
   }

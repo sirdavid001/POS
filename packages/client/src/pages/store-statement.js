@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { formatCurrency, formatDate, toast } from '../utils.js';
+import { errorText } from '../user-errors.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -191,7 +192,7 @@ export function showStoreStatementModal(initialFilters = {}) {
       setActionsReady(true);
     } catch (err) {
       currentStatement = null;
-      documentEl.innerHTML = `<div class="empty-state" role="alert"><p>Could not load the statement: ${escapeHtml(err.message || 'unknown error')}</p><button class="btn btn-ghost btn-sm" type="button" id="retry-statement" style="margin-top:0.75rem;">Try again</button></div>`;
+      documentEl.innerHTML = `<div class="empty-state" role="alert"><p>Could not load the statement: ${escapeHtml(errorText(err))}</p><button class="btn btn-ghost btn-sm" type="button" id="retry-statement" style="margin-top:0.75rem;">Try again</button></div>`;
       documentEl.querySelector('#retry-statement')?.addEventListener('click', loadStatement);
     }
   }
@@ -203,7 +204,7 @@ export function showStoreStatementModal(initialFilters = {}) {
       triggerDownload(result.blob, result.filename || `sales-statement.${format === 'pdf' ? 'pdf' : 'xlsx'}`);
       toast(`${format === 'pdf' ? 'PDF' : 'Excel'} statement downloaded`, 'success');
     } catch (err) {
-      toast(err.message || 'Download failed', 'error');
+      toast(errorText(err, 'Download failed'), 'error');
     }
   }
 
@@ -238,7 +239,7 @@ export function showStoreStatementModal(initialFilters = {}) {
       });
       toast('Statement emailed successfully', 'success');
     } catch (err) {
-      toast(err.message || 'Email delivery failed', 'error');
+      toast(errorText(err, 'Email delivery failed'), 'error');
     } finally {
       button.disabled = false;
       button.textContent = 'Send Email';

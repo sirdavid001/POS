@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { renderLayout } from './layout.js';
 import { debounce, downloadCSV, escapeAttribute, escapeHTML, formatCurrency, formatDateTime, toast, icons } from '../utils.js';
+import { errorText } from '../user-errors.js';
 
 const TYPE_LABELS = { in: 'Stock in', out: 'Stock out', adjustment: 'Correction' };
 
@@ -197,7 +198,7 @@ export async function renderInventory() {
           await api.delete(`/inventory/suppliers/${button.dataset.id}`);
           toast('Supplier deleted', 'success');
           await loadSuppliers();
-        } catch (err) { toast(err.message, 'error'); }
+        } catch (err) { toast(errorText(err), 'error'); }
       });
     });
   }
@@ -318,7 +319,7 @@ export async function renderInventory() {
         toast('Stock updated', 'success');
         overlay.remove();
         await Promise.all([loadProducts(), loadLogs()]);
-      } catch (err) { toast(err.message, 'error'); }
+      } catch (err) { toast(errorText(err), 'error'); }
     });
   }
 
@@ -361,7 +362,7 @@ export async function renderInventory() {
         toast(isEdit ? 'Supplier updated' : 'Supplier added', 'success');
         overlay.remove();
         await loadSuppliers();
-      } catch (err) { toast(err.message, 'error'); }
+      } catch (err) { toast(errorText(err), 'error'); }
     });
   }
 

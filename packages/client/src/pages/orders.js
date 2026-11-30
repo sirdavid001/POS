@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { renderLayout } from './layout.js';
 import { escapeAttribute, escapeHTML, formatCurrency, formatDateTime, toast, downloadCSV } from '../utils.js';
 import { refreshOfflineSnapshot } from '../sync.js';
+import { errorText } from '../user-errors.js';
 
 function statusBadgeClass(status) {
   if (status === 'completed') return 'success';
@@ -81,7 +82,7 @@ export async function renderOrders() {
           try {
             const res = await api.get('/orders/' + btn.dataset.id);
             showOrderDetail(res.order, loadOrders);
-          } catch (err) { toast(err.message, 'error'); }
+          } catch (err) { toast(errorText(err), 'error'); }
         });
       });
     } catch { toast('Failed to load orders', 'error'); }
@@ -222,7 +223,7 @@ function showOrderDetail(order, onChanged = () => {}) {
       refreshOfflineSnapshot({ force: true }).catch(() => {});
       onChanged();
     } catch (err) {
-      toast(err.message || 'Refund failed', 'error');
+      toast(errorText(err, 'Refund failed'), 'error');
       confirmButton.disabled = false;
       confirmButton.textContent = label;
     }

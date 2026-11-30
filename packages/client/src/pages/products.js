@@ -3,6 +3,7 @@ import { renderLayout } from './layout.js';
 import { currencySymbol, debounce, downloadCSV, escapeAttribute, escapeHTML, formatCurrency, toast, icons } from '../utils.js';
 import { openCameraScanner } from '../scanner.js';
 import { parseCSV, PRODUCT_CSV_HEADERS, productTemplateRows, rowsToProducts } from '../product-import.js';
+import { errorText } from '../user-errors.js';
 
 const PAGE_SIZE = 100;
 const SORTS = {
@@ -141,7 +142,7 @@ export async function renderProducts() {
           await api.delete('/products/' + btn.dataset.id);
           toast('Product deleted', 'success');
           loadProducts();
-        } catch (err) { toast(err.message, 'error'); }
+        } catch (err) { toast(errorText(err), 'error'); }
       });
     });
     tbody.querySelectorAll('.edit-product').forEach((btn) => {
@@ -149,7 +150,7 @@ export async function renderProducts() {
         try {
           const res = await api.get('/products/' + btn.dataset.id);
           showProductModal(res.product, loadProducts);
-        } catch (err) { toast(err.message, 'error'); }
+        } catch (err) { toast(errorText(err), 'error'); }
       });
     });
   }
@@ -173,7 +174,7 @@ export async function renderProducts() {
       shown = shown.concat(data.products || []);
       total = Number(data.total) || shown.length;
       renderRows();
-    } catch (err) { toast(err.message || 'Could not load more products', 'error'); }
+    } catch (err) { toast(errorText(err, 'Could not load more products'), 'error'); }
   }
 
   async function fetchAllProducts() {
@@ -208,7 +209,7 @@ export async function renderProducts() {
         low_stock_threshold: p.low_stock_threshold,
         description: p.description || '',
       })), `QuickPOS_Products_${new Date().toISOString().split('T')[0]}.csv`);
-    } catch (err) { toast(err.message || 'Export failed', 'error'); }
+    } catch (err) { toast(errorText(err, 'Export failed'), 'error'); }
   });
 
   document.getElementById('import-products-btn').addEventListener('click', () => {
@@ -262,7 +263,7 @@ function showImportModal({ categories, fetchAllProducts, onDone }) {
       const [text, existing] = await Promise.all([file.text(), fetchAllProducts()]);
       parsed = rowsToProducts(parseCSV(text), { existingProducts: existing });
     } catch (err) {
-      preview.innerHTML = `<p class="import-error">Could not read the file: ${escapeHTML(err.message)}</p>`;
+      preview.innerHTML = `<p class="import-error">Could not read the file: ${escapeHTML(errorText(err))}</p>`;
       return;
     }
     const newCategories = [...new Set(parsed.products.map((p) => p.category).filter(Boolean))]
@@ -304,7 +305,7 @@ function showImportModal({ categories, fetchAllProducts, onDone }) {
         await api.post('/products', payload, { skipOfflineQueue: true });
         created += 1;
       } catch (err) {
-        failures.push({ line: item.line, message: err.message });
+        failures.push({ line: item.line, message: errorText(err) });
       }
     }
     running = false;
@@ -539,7 +540,7 @@ function showProductModal(product, onSave) {
     } catch (err) {
       statusDiv.innerHTML = `
         <div style="padding:0.75rem;border-radius:0.5rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);font-size:0.8rem;color:var(--color-danger);">
-          Lookup failed: ${escapeHTML(err.message || 'Network error')}. Enter details manually.
+          Lookup failed: ${escapeHTML(errorText(err, 'Network error'))}. Enter details manually.
         </div>
       `;
     }
@@ -573,7 +574,7 @@ function showProductModal(product, onSave) {
       toast('Image optimized and uploaded', 'success');
     } catch (error) {
       e.target.value = '';
-      toast(error.message, 'error');
+      toast(errorText(error), 'error');
     }
   });
 
@@ -613,7 +614,7 @@ function showProductModal(product, onSave) {
       overlay.remove();
       onSave();
     } catch (err) {
-      toast(err.message, 'error');
+      toast(errorText(err), 'error');
     }
   });
 }
