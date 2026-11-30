@@ -8,12 +8,7 @@ export async function signOut() {
   const pending = getOfflineQueueCount();
   if (pending > 0 && !confirm(`${pending} offline change${pending === 1 ? ' is' : 's are'} still saved on this device. Sign out anyway?`)) return false;
 
-  try {
-    if (navigator.onLine) await api.post('/auth/logout', { refreshToken: api.refreshToken });
-  } catch {
-    // Local sign-out should still complete.
-  }
-  api.clearTokens();
+  await api.signOut();
   window.location.hash = '#/login';
   return true;
 }

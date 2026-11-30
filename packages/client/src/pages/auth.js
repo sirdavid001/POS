@@ -69,7 +69,7 @@ export function renderLoginPage() {
     btn.innerHTML = '<div class="spinner" style="width:20px;height:20px;border-width:2px;"></div> Signing in...';
 
     try {
-      const data = await api.post('/auth/login', { email, password });
+      const data = await api.post('/auth/login', { email, password, remember_device: true });
       localStorage.setItem('user', JSON.stringify(data.user));
       api.setTokens(data.accessToken, data.refreshToken);
       saveSubscription(data.subscription);

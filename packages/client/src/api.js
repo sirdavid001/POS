@@ -31,9 +31,13 @@ class ApiClient {
   constructor() {
     this.accessToken = localStorage.getItem('accessToken');
     this.refreshToken = localStorage.getItem('refreshToken');
+    this.refreshInFlight = null;
+    this.signingOut = false;
+    this.sessionVersion = 0;
   }
 
   setTokens(accessToken, refreshToken) {
+    this.sessionVersion++;
     this.accessToken = accessToken;
     this.refreshToken = refreshToken;
     localStorage.setItem('accessToken', accessToken);
@@ -42,6 +46,7 @@ class ApiClient {
   }
 
   clearTokens() {
+    this.sessionVersion++;
     this.accessToken = null;
     this.refreshToken = null;
     localStorage.removeItem('accessToken');
@@ -62,13 +67,14 @@ class ApiClient {
     };
 
     if (this.accessToken) {
-      config.headers['Authorization'] = `Bearer ${this.accessToken}`;
+      config.headers.Authorization = `Bearer ${this.accessToken}`;
     }
 
     if (data && method !== 'GET') {
       config.body = JSON.stringify(data);
     }
 
+    const sessionVersion = this.sessionVersion;
     let response;
     if (!navigator.onLine) {
       return this.handleOfflineRequest(method, path, data, new TypeError('Network unavailable'), options);
@@ -79,20 +85,12 @@ class ApiClient {
       return this.handleOfflineRequest(method, path, data, error, options);
     }
 
-    // Auto-refresh on 401
-    if (response.status === 401 && this.refreshToken) {
-      const refreshed = await this.refreshAccessToken();
-      if (refreshed) {
-        config.headers['Authorization'] = `Bearer ${this.accessToken}`;
-        try {
-          response = await fetch(url, config);
-        } catch (error) {
-          return this.handleOfflineRequest(method, path, data, error, options);
-        }
-      } else {
-        this.clearTokens();
-        window.location.hash = '#/login';
-        throw new Error('Session expired. Please log in again.');
+    if (response.status === 401 && this.refreshToken && !path.startsWith('/auth/login')) {
+      try {
+        await this.refreshRequest(config, sessionVersion);
+        response = await fetch(url, config);
+      } catch (error) {
+        return this.handleOfflineRequest(method, path, data, error, options);
       }
     }
 
@@ -157,25 +155,66 @@ class ApiClient {
     throw new Error('QuickPOS is offline and this data is not saved on this device yet.');
   }
 
-  async refreshAccessToken() {
+  async refreshRequest(config, sessionVersion) {
+    if (this.sessionVersion !== sessionVersion || this.signingOut) {
+      throw new Error('This request ended when the account changed.');
+    }
+    // Other requests may have already refreshed the token this request used.
+    if (config.headers.Authorization === `Bearer ${this.accessToken}`) {
+      if (!this.refreshInFlight) {
+        this.refreshInFlight = this.rotateRefreshToken(sessionVersion).finally(() => {
+          this.refreshInFlight = null;
+        });
+      }
+      await this.refreshInFlight;
+    }
+    if (this.sessionVersion !== sessionVersion || this.signingOut) {
+      throw new Error('This request ended when the account changed.');
+    }
+    config.headers.Authorization = `Bearer ${this.accessToken}`;
+  }
+
+  async rotateRefreshToken(sessionVersion) {
+    const res = await fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: this.refreshToken }),
+    });
+    if (this.sessionVersion !== sessionVersion) return;
+    if (res.status === 401) {
+      this.clearTokens();
+      if (!this.signingOut) window.location.hash = '#/login';
+      throw new Error('Session expired. Please log in again.');
+    }
+    if (!res.ok) {
+      const details = await res.json().catch(() => ({}));
+      throw new ApiError('Could not verify your session. Try again.', res, details);
+    }
+    const data = await res.json();
+    if (this.sessionVersion !== sessionVersion) return;
+    this.accessToken = data.accessToken;
+    this.refreshToken = data.refreshToken;
+    localStorage.setItem('accessToken', data.accessToken);
+    localStorage.setItem('refreshToken', data.refreshToken);
+    if (data.subscription) saveSubscription(data.subscription);
+  }
+
+  async signOut() {
+    this.signingOut = true;
     try {
-      const res = await fetch(`${API_BASE}/auth/refresh`, {
+      await this.refreshInFlight?.catch(() => {});
+      if (!navigator.onLine || !this.refreshToken) return;
+      await fetch(`${API_BASE}/auth/logout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken: this.refreshToken }),
+        signal: AbortSignal.timeout(5000),
       });
-      if (!res.ok) return false;
-      const data = await res.json();
-      this.accessToken = data.accessToken;
-      localStorage.setItem('accessToken', data.accessToken);
-      if (data.refreshToken) {
-        this.refreshToken = data.refreshToken;
-        localStorage.setItem('refreshToken', data.refreshToken);
-      }
-      if (data.subscription) saveSubscription(data.subscription);
-      return true;
     } catch {
-      return false;
+      // Always complete local sign-out, even if the server is unreachable.
+    } finally {
+      this.clearTokens();
+      this.signingOut = false;
     }
   }
 
@@ -189,18 +228,12 @@ class ApiClient {
       config.headers.Authorization = `Bearer ${this.accessToken}`;
     }
 
+    const sessionVersion = this.sessionVersion;
     let response = await fetch(url, config);
 
     if (response.status === 401 && this.refreshToken) {
-      const refreshed = await this.refreshAccessToken();
-      if (refreshed) {
-        config.headers.Authorization = `Bearer ${this.accessToken}`;
-        response = await fetch(url, config);
-      } else {
-        this.clearTokens();
-        window.location.hash = '#/login';
-        throw new Error('Session expired. Please log in again.');
-      }
+      await this.refreshRequest(config, sessionVersion);
+      response = await fetch(url, config);
     }
 
     if (!response.ok) {

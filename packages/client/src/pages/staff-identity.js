@@ -58,6 +58,41 @@ function bindBusyForm(form, action) {
   });
 }
 
+export async function openCashierCode(id) {
+  const { profile } = await registerGet(`/profiles/${id}`);
+  let enabled = profile.cashier_code_set;
+  const overlay = makeDialog(`Checkout code for ${profile.name}`, `
+    <p class="settings-help">Share the assigned code privately with this cashier. It is displayed only when issued.</p>
+    <div class="register-actions">
+      <button type="button" class="btn btn-primary" data-issue-checkout-code></button>
+      <button type="button" class="btn btn-ghost" data-revoke-checkout-code>Revoke code</button>
+    </div>
+    <p role="status" class="register-message"></p>
+  `);
+  const issue = overlay.querySelector('[data-issue-checkout-code]');
+  const revoke = overlay.querySelector('[data-revoke-checkout-code]');
+  const status = overlay.querySelector('[role=status]');
+  function paint() {
+    issue.textContent = enabled ? 'Replace code' : 'Assign code';
+    revoke.hidden = !enabled;
+  }
+  async function save(next) {
+    if (enabled && !confirm(next ? 'Replace the current checkout code?' : 'Revoke the current checkout code?')) return;
+    issue.disabled = revoke.disabled = true;
+    status.textContent = 'Saving…';
+    try {
+      const result = await registerPatch(`/cashier-codes/${id}`, { enabled: next });
+      enabled = result.enabled;
+      status.textContent = next ? `Assigned checkout code: ${result.checkout_code}` : 'Checkout code revoked.';
+      paint();
+    } catch (error) { status.textContent = errorText(error); }
+    finally { issue.disabled = revoke.disabled = false; }
+  }
+  issue.addEventListener('click', () => save(true));
+  revoke.addEventListener('click', () => save(false));
+  paint();
+}
+
 export async function openStaffProfile({ id, self = false, onUpdate } = {}) {
   const profile = (await registerGet(id ? `/profiles/${id}` : '/profile')).profile;
   const overlay = makeDialog(self ? 'My profile' : 'Staff profile', `
@@ -235,7 +270,7 @@ const labels = {
   account_login: 'Signed in', register_opened: 'Opened register', register_closed: 'Closed register',
   basket_reduced: 'Removed basket items', basket_cleared: 'Cleared basket', sale_completed: 'Completed sale',
   sale_refunded: 'Refunded sale', staff_profile_updated: 'Updated staff profile', staff_badge_issued: 'Issued staff badge',
-  staff_badge_revoked: 'Revoked staff badge', supervisor_pin_changed: 'Changed supervisor PIN', register_policy_changed: 'Changed badge checkout',
+  staff_badge_revoked: 'Revoked staff badge', cashier_code_changed: 'Changed cashier checkout code', supervisor_pin_changed: 'Changed supervisor PIN', register_policy_changed: 'Changed cashier sign-in',
 };
 
 function eventDetail(event) {
@@ -244,6 +279,8 @@ function eventDetail(event) {
     const summary = items.slice(0, 3).map(({ quantity, name, product_id: id }) => `${quantity} × ${name || `item ${id}`}`).join(', ');
     return `${summary}${items.length > 3 ? ` + ${items.length - 3} more` : ''} · Approved by ${event.approver_name} (${event.approval_method === 'pin' ? 'PIN' : 'badge'})`;
   }
+  if (event.credential_method) return event.credential_method === 'code' ? 'Checkout code' : 'Staff ID card';
+  if (event.action === 'cashier_code_changed') return `${event.subject_name} · ${event.enabled === 'true' ? 'Assigned' : 'Revoked'}`;
   if (event.order_number) return `${event.order_number}${event.reason ? ` · ${event.reason}` : ''}`;
   if (event.subject_name) return event.subject_name;
   if (event.enabled) return event.enabled === 'true' ? 'Turned on' : 'Turned off';

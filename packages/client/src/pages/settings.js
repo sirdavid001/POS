@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { renderLayout } from './layout.js';
-import { mountActivity, openStaffBadge, openStaffProfile, openSupervisorPin } from './staff-identity.js';
+import { mountActivity, openCashierCode, openStaffBadge, openStaffProfile, openSupervisorPin } from './staff-identity.js';
 import { registerGet, registerPatch } from '../register-badge.js';
 import { getSubscription } from '../entitlement.js';
 import { canIssueStaffCard } from '../../../shared/src/staff-card-access.js';
@@ -120,9 +120,9 @@ export async function renderSettings() {
           : 'As a manager you can create and manage cashier accounts.'}</p>
         ${paidTools ? `<section class="badge-policy" aria-labelledby="badge-policy-title">
           <h3 id="badge-policy-title">Register access</h3>
-          <p class="settings-help">Issue cards from the staff list. Keep your card private and revoke it if it’s lost.</p>
+          <p class="settings-help">Issue ID cards or assign checkout codes from the staff list. Cashiers use either credential to start a register session.</p>
           <div class="register-actions">
-            ${isAdmin ? '<button type="button" class="btn btn-ghost" data-badge-policy disabled>Checking badge checkout…</button>' : ''}
+            ${isAdmin ? '<button type="button" class="btn btn-ghost" data-badge-policy disabled>Checking register access…</button>' : ''}
             <button type="button" class="btn btn-ghost" data-supervisor-pin>Manage my supervisor PIN</button>
           </div>
           <p role="status" class="register-message" data-badge-policy-status></p>
@@ -211,8 +211,8 @@ export async function renderSettings() {
   if (policyButton) {
     let enabled;
     function paintPolicy() {
-      policyButton.textContent = enabled ? 'Turn off badge checkout' : 'Require badges at checkout';
-      policyStatus.textContent = enabled ? 'Badge checkout is on. Register sessions and approvals need an internet connection.' : 'Badge checkout is off. Existing checkout still works as before.';
+      policyButton.textContent = enabled ? 'Turn off cashier sign-in' : 'Require cashier sign-in';
+      policyStatus.textContent = enabled ? 'Cashiers must scan their card or enter their code to add items. An internet connection is required.' : 'Turn on cashier sign-in after setting up ID cards or checkout codes for your cashiers.';
     }
     api.get('/settings/store', { skipOfflineQueue: true }).then(({ store, offline }) => {
       if (!store || offline) throw new Error('Reconnect to manage badge checkout.');
@@ -223,8 +223,8 @@ export async function renderSettings() {
     policyButton.addEventListener('click', async () => {
       const next = !enabled;
       if (!confirm(next
-        ? 'Require staff badges for checkout and supervisor approval for reductions? Issue all required cards first and reconnect any offline tills.'
-        : 'Turn off badge checkout and close active badge registers? Finish all in-progress sales first.')) return;
+        ? 'Require a staff badge or checkout code at the register? Make sure each cashier has a credential. Reductions still require supervisor approval.'
+        : 'Turn off cashier sign-in and close register sessions? Finish in-progress sales first.')) return;
       policyButton.disabled = true;
       policyStatus.textContent = 'Saving…';
       try { ({ enabled } = await registerPatch('/policy', { enabled: next })); paintPolicy(); }
@@ -393,6 +393,7 @@ export async function renderSettings() {
               ${canEdit ? `<button class="btn btn-ghost btn-sm" data-user-id="${escapeAttribute(u.id)}" data-user-name="${escapeAttribute(u.name)}" data-user-email="${escapeAttribute(u.email)}" data-action="edit-staff" style="padding:0.25rem 0.5rem;font-size:0.75rem;" aria-label="Edit ${escapeAttribute(u.name)} credentials">Edit</button>` : ''}
               ${paidTools && (canModify || isSelf) ? `<button class="btn btn-ghost btn-sm" type="button" data-profile-id="${escapeAttribute(u.id)}" aria-label="Profile for ${escapeAttribute(u.name)}">Profile</button>` : ''}
               ${paidTools && canIssueStaffCard(user.role, u.role) ? `<button class="btn btn-ghost btn-sm" type="button" data-badge-id="${escapeAttribute(u.id)}" aria-label="ID card for ${escapeAttribute(u.name)}">ID card</button>` : ''}
+              ${paidTools && canModify && u.role === 'cashier' && u.is_active ? `<button class="btn btn-ghost btn-sm" type="button" data-cashier-code-id="${escapeAttribute(u.id)}" aria-label="Checkout code for ${escapeAttribute(u.name)}">Checkout code</button>` : ''}
               ${canDelete ? `<button class="btn btn-ghost btn-sm" data-user-id="${escapeAttribute(u.id)}" data-action="delete" style="color:var(--color-danger);padding:0.25rem 0.5rem;font-size:0.75rem;" aria-label="Remove ${escapeAttribute(u.name)}">Remove</button>` : ''}
             </div>
           </div>
@@ -406,12 +407,13 @@ export async function renderSettings() {
       }
 
       // Event delegation for staff actions
-      for (const button of staffList.querySelectorAll('[data-profile-id], [data-badge-id]')) {
+      for (const button of staffList.querySelectorAll('[data-profile-id], [data-badge-id], [data-cashier-code-id]')) {
         button.addEventListener('click', async () => {
           button.disabled = true;
-          const id = Number(button.dataset.profileId || button.dataset.badgeId);
+          const id = Number(button.dataset.profileId || button.dataset.badgeId || button.dataset.cashierCodeId);
           try {
             if (button.dataset.badgeId) await openStaffBadge({ id, onUpdate: loadStaff });
+            else if (button.dataset.cashierCodeId) await openCashierCode(id);
             else await openStaffProfile({ id, self: id === user.id, onUpdate: loadStaff });
           } catch (error) { toast(errorText(error), 'error'); }
           finally { button.disabled = false; }

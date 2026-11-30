@@ -116,12 +116,17 @@ export const register = async (req, res, next) => {
   }
 };
 
+function deviceRefreshExpiry(role, rememberDevice) {
+  if (rememberDevice && (role === 'admin' || role === 'manager')) return 'infinity';
+  return new Date(Date.now() + refreshExpiryMilliseconds(config.jwt.refreshExpiry));
+}
+
 export const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, remember_device } = req.body;
 
     const result = await query(
-      `SELECT u.id, u.email, u.name, u.password_hash, u.store_id, u.is_active, r.name as role
+      `SELECT u.id, u.email, u.name, u.password_hash, u.store_id, u.is_active, u.role_id, r.name as role
        FROM users u JOIN roles r ON u.role_id = r.id
        WHERE u.email = $1`,
       [email]
@@ -149,18 +154,21 @@ export const login = async (req, res, next) => {
     );
 
     const refreshToken = createRefreshToken();
-    const refreshExpiry = new Date(Date.now() + refreshExpiryMilliseconds(config.jwt.refreshExpiry));
+    const websiteClient = isWebsiteClient(req);
+    const refreshExpiry = deviceRefreshExpiry(user.role, remember_device && !websiteClient);
 
-    await query(
-      'INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)',
-      [user.id, hashRefreshToken(refreshToken), refreshExpiry]
+    const inserted = await query(
+      `INSERT INTO refresh_tokens (user_id, token, expires_at)
+       SELECT id, $2, $3 FROM users WHERE id = $1 AND is_active AND password_hash = $4 AND role_id = $5
+       FOR SHARE`,
+      [user.id, hashRefreshToken(refreshToken), refreshExpiry, user.password_hash, user.role_id]
     );
+    if (!inserted.rowCount) return res.status(401).json({ error: 'Account access changed. Sign in again.' });
 
     // Update last login
     await query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
     const subscription = await getStoreSubscription(user.store_id);
 
-    const websiteClient = isWebsiteClient(req);
     if (websiteClient) setRefreshCookie(res, refreshToken, config);
 
     res.json({
@@ -194,14 +202,15 @@ export const refreshAccessToken = async (req, res, next) => {
     transactionOpen = true;
 
     const result = await client.query(
-      `SELECT rt.*, u.id as user_id, u.store_id, r.name as role
+      `SELECT rt.id, rt.expires_at = 'infinity'::timestamp AS remembered_device,
+         u.id as user_id, u.store_id, r.name as role
        FROM refresh_tokens rt
        JOIN users u ON rt.user_id = u.id
        JOIN roles r ON u.role_id = r.id
        WHERE rt.token = ANY($1::text[])
          AND rt.expires_at > NOW()
          AND u.is_active = true
-       FOR UPDATE`,
+       FOR UPDATE OF rt`,
       [refreshTokenCandidates(refreshToken)]
     );
 
@@ -213,12 +222,12 @@ export const refreshAccessToken = async (req, res, next) => {
 
     const tokenData = result.rows[0];
     const nextRefreshToken = createRefreshToken();
-    const refreshExpiry = new Date(Date.now() + refreshExpiryMilliseconds(config.jwt.refreshExpiry));
+    const websiteClient = isWebsiteClient(req);
+    const refreshExpiry = deviceRefreshExpiry(tokenData.role, tokenData.remembered_device && !websiteClient);
 
-    await client.query('DELETE FROM refresh_tokens WHERE id = $1', [tokenData.id]);
     await client.query(
-      'INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)',
-      [tokenData.user_id, hashRefreshToken(nextRefreshToken), refreshExpiry]
+      'UPDATE refresh_tokens SET token = $1, expires_at = $2 WHERE id = $3',
+      [hashRefreshToken(nextRefreshToken), refreshExpiry, tokenData.id]
     );
     // Generate new access token
     const accessToken = jwt.sign(
@@ -230,7 +239,6 @@ export const refreshAccessToken = async (req, res, next) => {
     const subscription = await getStoreSubscription(tokenData.store_id);
     await client.query('COMMIT');
     transactionOpen = false;
-    const websiteClient = isWebsiteClient(req);
     if (websiteClient) setRefreshCookie(res, nextRefreshToken, config);
     res.json({
       accessToken,

@@ -22,6 +22,7 @@ export const loginSchema = z.object({
   body: z.object({
     email: z.string().trim().email('Invalid email').transform((value) => value.toLowerCase()),
     password: z.string().min(1, 'Password is required'),
+    remember_device: z.boolean().optional(),
   }),
 });
 

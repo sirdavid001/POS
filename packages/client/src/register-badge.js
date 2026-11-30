@@ -3,6 +3,7 @@ import { openCameraScanner } from './scanner.js';
 import { escapeHTML } from './utils.js';
 import './pages/staff-identity.css';
 import { errorText } from './user-errors.js';
+import { isNativeAppShell } from './installGate.js';
 
 const registerPath = '/register-control';
 export const isStaffBadge = (value) => /^QPB[0-9]{38}$/i.test(value);
@@ -13,16 +14,17 @@ export const registerGet = (path) => api.get(registerPath + path, { skipOfflineQ
 
 export function terminalId(store, user) {
   const key = `quickpos_register_terminal_${store}_${user}`;
-  let id = sessionStorage.getItem(key);
+  const storage = isNativeAppShell() ? localStorage : sessionStorage;
+  let id = storage.getItem(key);
   if (!id) {
     const hex = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
     id = crypto.randomUUID?.() || `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20)}`;
-    sessionStorage.setItem(key, id);
+    storage.setItem(key, id);
   }
   return id;
 }
 
-export function openRegisterPrompt({ title, description, supervisor = false, initialBadge, handle }) {
+export function openRegisterPrompt({ title, description, supervisor = false, checkoutCode = false, initialBadge, handle }) {
   if (document.querySelector('[data-register-prompt]')) return;
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
@@ -50,6 +52,15 @@ export function openRegisterPrompt({ title, description, supervisor = false, ini
           <button class="btn btn-primary" type="submit">Approve with PIN</button>
         </form>
       </details>` : ''}
+      ${checkoutCode ? `<details data-checkout-code>
+        <summary>Use my checkout code</summary>
+        <form data-form-experience="off">
+          <label for="register-checkout-code" class="label">Eight-digit checkout code</label>
+          <input id="register-checkout-code" class="input" type="password" name="cashier_code" inputmode="numeric"
+            minlength="8" maxlength="8" pattern="[0-9]{8}" autocomplete="off" required>
+          <button class="btn btn-primary" type="submit">Sign in with code</button>
+        </form>
+      </details>` : ''}
       <p role="status" class="register-message"></p>
       <button type="button" class="btn btn-ghost" data-dialog-close>Cancel</button>
     </section>
@@ -72,7 +83,8 @@ export function openRegisterPrompt({ title, description, supervisor = false, ini
     } catch (error) {
       if (overlay.isConnected) {
         status.textContent = errorText(error, 'Could not verify. Try again.');
-        const retry = credential.badge ? badgeInput : overlay.querySelector('[name=pin]');
+        const retry = credential.badge ? badgeInput
+          : overlay.querySelector(credential.cashier_code ? '[name=cashier_code]' : '[name=pin]');
         retry.value = '';
         retry.focus();
       }
@@ -89,6 +101,10 @@ export function openRegisterPrompt({ title, description, supervisor = false, ini
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     submit({ pin: { email: String(data.get('email')).trim(), pin: String(data.get('pin')) } });
+  });
+  overlay.querySelector('[data-checkout-code] form')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submit({ cashier_code: String(new FormData(event.currentTarget).get('cashier_code')) });
   });
   overlay.querySelector('[data-register-camera]').addEventListener('click', () => {
     openCameraScanner((value) => submit({ badge: value.trim().toUpperCase() }), { title: 'Scan staff badge', sensitive: true });

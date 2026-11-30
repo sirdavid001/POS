@@ -9,7 +9,7 @@ import { validate } from '../../middleware/validate.js';
 import { PostgresRateLimitStore } from '../../middleware/postgres-rate-limit-store.js';
 import { isStaffPhoto } from '../../../../shared/src/staff-photo.js';
 import {
-  RegisterError, audit, badgeDigest, canIssueBadge, canManageStaff, issueBadge,
+  RegisterError, assignCashierCode, audit, badgeDigest, canIssueBadge, canManageStaff, currentRegisterCredential, issueBadge,
   loadSession, presentRegisterBasket, presentSession, privileged, registerPolicy, resolveBadge, startSession,
   updateBasket, withRegisterTransaction,
 } from './service.js';
@@ -29,6 +29,7 @@ const positiveInt = z.coerce.number().int().positive().max(2147483647);
 const memberParams = z.object({ id: positiveInt });
 const sessionParams = z.object({ id: z.uuid() });
 const code = z.string().trim().toUpperCase().regex(/^QPB[0-9]{38}$/);
+const cashierCode = z.string().regex(/^[0-9]{8}$/, 'Use the assigned eight-digit checkout code');
 const pin = z.string().regex(/^[0-9]{8}$/, 'Use an 8-digit supervisor PIN');
 const basketLimiter = rateLimit({
   windowMs: 60_000, max: 300,
@@ -43,9 +44,16 @@ const supervisorPinLimiter = rateLimit({
   skip: (req) => !req.body.approval_pin,
   message: { error: 'Too many incorrect PIN attempts. Use a supervisor badge or try again later.' },
 });
+const checkoutCodeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 10, skipSuccessfulRequests: true,
+  keyGenerator: (req) => String(req.user.store_id),
+  store: new PostgresRateLimitStore('register-cashier-code'), legacyHeaders: false, standardHeaders: 'draft-8',
+  skip: (req) => !req.body.cashier_code,
+  message: { error: 'Too many checkout code attempts. Use your staff badge or try again later.' },
+});
 const actions = ['account_login', 'register_opened', 'register_closed', 'basket_reduced', 'basket_cleared',
   'sale_completed', 'sale_refunded', 'staff_profile_updated', 'staff_badge_issued', 'staff_badge_revoked',
-  'supervisor_pin_changed', 'register_policy_changed'];
+  'supervisor_pin_changed', 'register_policy_changed', 'cashier_code_changed'];
 
 const route = (work) => async (req, res, next) => {
   try { await work(req, res); }
@@ -58,7 +66,7 @@ const route = (work) => async (req, res, next) => {
 function transaction(work) { return withRegisterTransaction(getClient, work); }
 function problem(status, message, code) { throw new RegisterError(status, message, code); }
 const userFields = `u.id, u.name, u.email, u.phone, u.staff_photo, u.is_active, u.staff_badge_issued_at,
-  r.name AS role, s.name AS store_name, (u.register_pin_hash IS NOT NULL) AS supervisor_pin_set`;
+  r.name AS role, s.name AS store_name, (u.register_pin_hash IS NOT NULL) AS supervisor_pin_set, (u.cashier_code_hash IS NOT NULL) AS cashier_code_set`;
 
 async function getMember(client, actor, id, { badge = false, lock = false } = {}) {
   const { rows: [member] } = await client.query(
@@ -184,6 +192,29 @@ router.delete('/badges/:id', authorize('admin', 'manager'), validate(z.object({ 
   res.status(204).end();
 }));
 
+router.patch('/cashier-codes/:id', authorize('admin', 'manager'), validate(z.object({
+  params: memberParams,
+  body: z.object({ enabled: z.boolean() }),
+})), route(async (req, res) => {
+  const { enabled } = req.body;
+  const checkoutCode = await transaction(async (client) => {
+    await client.query('SELECT id FROM stores WHERE id = $1 FOR NO KEY UPDATE', [req.user.store_id]);
+    const member = await getMember(client, req.user, req.params.id, { lock: true });
+    if (member.role !== 'cashier' || !member.is_active) {
+      problem(409, 'Checkout codes are available for active cashier accounts.', 'CASHIER_CODE_ROLE');
+    }
+    if (!enabled && !member.cashier_code_set) return null;
+    const issued = enabled ? await assignCashierCode(client, req.user.store_id, member.id) : null;
+    if (!enabled) {
+      await client.query('UPDATE users SET cashier_code_hash = NULL WHERE id = $1 AND store_id = $2',
+        [member.id, req.user.store_id]);
+    }
+    await audit(client, req.user, 'staff', member.id, 'cashier_code_changed', { subject_name: member.name, enabled });
+    return issued;
+  });
+  res.json({ enabled, ...(checkoutCode ? { checkout_code: checkoutCode } : {}) });
+}));
+
 router.patch('/policy', authorize('admin'), validate(z.object({ body: z.object({ enabled: z.boolean() }) })), route(async (req, res) => {
   const { enabled } = req.body;
   await transaction(async (client) => {
@@ -198,8 +229,9 @@ router.patch('/policy', authorize('admin'), validate(z.object({ body: z.object({
       const { rows: [openBasket] } = await client.query(
         `SELECT s.id FROM register_sessions s
          JOIN users u ON u.id = s.cashier_id AND u.store_id = s.store_id
+         JOIN roles r ON r.id = u.role_id
          WHERE s.store_id = $1 AND s.closed_at IS NULL AND s.expires_at > NOW()
-           AND u.is_active AND u.staff_badge_hash = s.badge_hash AND jsonb_array_length(s.cart) > 0
+           AND u.is_active AND ${currentRegisterCredential} AND jsonb_array_length(s.cart) > 0
          LIMIT 1`,
         [req.user.store_id]
       );
@@ -215,7 +247,15 @@ router.patch('/policy', authorize('admin'), validate(z.object({ body: z.object({
   res.json({ enabled });
 }));
 
-router.post('/sessions', validate(z.object({ body: z.object({ badge: code, terminal_id: z.uuid() }) })), route(async (req, res) => {
+const openRegisterBody = z.object({
+  badge: code.optional(),
+  cashier_code: cashierCode.optional(),
+  terminal_id: z.uuid(),
+}).refine((body) => Boolean(body.badge) !== Boolean(body.cashier_code), {
+  message: 'Provide a staff badge or a checkout code',
+});
+
+router.post('/sessions', validate(z.object({ body: openRegisterBody })), checkoutCodeLimiter, route(async (req, res) => {
   const session = await transaction(async (client) => {
     if (!await registerPolicy(client, req.user.store_id)) problem(409, 'Badge checkout is not enabled for this store.', 'BADGE_MODE_DISABLED');
     // Expired sessions contain no completed sale data. Keep cleanup bounded to this store.
@@ -223,7 +263,8 @@ router.post('/sessions', validate(z.object({ body: z.object({ badge: code, termi
       SELECT id FROM register_sessions WHERE store_id = $1 AND expires_at < NOW() - INTERVAL '1 day'
       ORDER BY expires_at LIMIT 50
     )`, [req.user.store_id]);
-    const state = await startSession(client, req.user, req.body.badge, req.body.terminal_id);
+    const { badge, cashier_code, terminal_id } = req.body;
+    const state = await startSession(client, req.user, { badge, cashierCode: cashier_code }, terminal_id);
     return presentRegisterBasket(client, req.user.store_id, state);
   });
   res.status(201).json({ session });
@@ -330,6 +371,7 @@ router.get('/activity', authorize('admin'), validate(z.object({ query: z.object(
        a.new_values ->> 'reason' AS reason,
        a.new_values ->> 'enabled' AS enabled,
        a.new_values ->> 'approval_method' AS approval_method,
+       a.new_values ->> 'credential_method' AS credential_method,
        a.new_values -> 'items' AS items
      FROM audit_logs a
      LEFT JOIN users u ON u.id = a.user_id AND u.store_id = a.store_id

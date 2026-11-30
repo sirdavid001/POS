@@ -223,12 +223,12 @@ function applyBasket(session) {
 async function openRegister(initialBadge) {
   const root = terminalRoot;
   if (register || !root?.isConnected) return;
-  if (!navigator.onLine) throw new Error('Reconnect to open a badge register.');
+  if (!navigator.onLine) throw new Error('Reconnect to sign in at the register.');
   openRegisterPrompt({
-    title: 'Open register', initialBadge,
-    description: 'Scan your QuickPOS staff card with the barcode scanner, or use the camera.',
-    handle: async ({ badge }) => {
-      const { session } = await registerPost('/sessions', { badge, terminal_id: deviceKey });
+    title: 'Sign in at the register', initialBadge, checkoutCode: true,
+    description: 'Scan your staff ID card or enter your assigned checkout code before adding items.',
+    handle: async (credential) => {
+      const { session } = await registerPost('/sessions', { ...credential, terminal_id: deviceKey });
       if (!root.isConnected) return;
       applyBasket(session);
       checkoutId = null;
@@ -706,10 +706,10 @@ export async function renderPOS() {
           ${scanButtonHTML('pos-camera-scan', { label: 'Scan', variant: 'btn-primary btn-sm' })}
         </div>
       </div>
-      <section class="register-bar" aria-label="Badge register" data-register-bar hidden>
+      <section class="register-bar" aria-label="Register sign-in" data-register-bar hidden>
         <strong data-register-state role="status"></strong>
         <div class="register-actions">
-          <button type="button" class="btn btn-primary" data-register-scan>Scan staff badge</button>
+          <button type="button" class="btn btn-primary" data-register-scan>Sign in at register</button>
           <button type="button" class="btn btn-ghost" data-register-lock hidden>Close register</button>
         </div>
       </section>
