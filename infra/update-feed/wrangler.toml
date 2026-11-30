@@ -8,6 +8,3 @@ preview_urls = false
 pattern = "downloads.quickpos.com.ng"
 custom_domain = true
 
-[[routes]]
-pattern = "downloads.quickpos.name.ng"
-custom_domain = true

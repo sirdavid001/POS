@@ -1,5 +1,11 @@
 import dotenv from 'dotenv';
-import { QUICKPOS_WEB_APP_URL, QUICKPOS_RELEASE_MANIFEST_URL } from '../../../shared/src/urls.js';
+import {
+  QUICKPOS_RELEASE_MANIFEST_URL,
+  QUICKPOS_WEB_APP_URL,
+  emailDomain,
+  isQuickposEmail,
+  quickposUrl,
+} from '../../../shared/src/urls.js';
 import { QUICKPOS_GITHUB_LATEST_URL } from '../../../shared/src/releases.js';
 import {
   getDefaultProviderCurrencies,
@@ -69,6 +75,38 @@ function buildDatabaseConfig() {
 const db = buildDatabaseConfig();
 const nodeEnv = process.env.NODE_ENV || 'development';
 
+// Links and sender addresses that reach customers use only quickpos.com.ng.
+// A setting that points anywhere else, such as an old domain, is ignored in
+// favour of the main-domain default.
+const ignoredSettings = [];
+
+function mainDomainUrl(name, fallback) {
+  const value = String(process.env[name] || '').trim();
+  if (!value) return fallback;
+  const url = quickposUrl(value, '', { allowLocal: nodeEnv !== 'production' });
+  if (url) return url;
+  ignoredSettings.push(name);
+  return fallback;
+}
+
+function mainDomainEmail(name, fallback) {
+  const value = String(process.env[name] || '').trim();
+  if (!value) return fallback;
+  if (isQuickposEmail(value)) return value;
+  ignoredSettings.push(name);
+  return fallback;
+}
+
+// Support copies can go to any inbox the owner reads, but not to another
+// QuickPOS domain.
+function supportInbox(name, fallback) {
+  const value = String(process.env[name] || '').trim();
+  if (!value) return fallback;
+  if (!emailDomain(value).startsWith('quickpos.') || isQuickposEmail(value)) return value;
+  ignoredSettings.push(name);
+  return fallback;
+}
+
 function requiredProductionSecret(value, name, developmentFallback) {
   if (value) return value;
   if (nodeEnv === 'production') {
@@ -133,12 +171,11 @@ const config = {
 
   email: {
     resendApiKey: process.env.RESEND_API_KEY || '',
-    from: process.env.EMAIL_FROM || 'QuickPOS <support@quickpos.com.ng>',
-    welcomeFrom:
-      process.env.EMAIL_WELCOME_FROM || 'QuickPOS <noreply@quickpos.com.ng>',
-    replyTo: process.env.EMAIL_REPLY_TO || 'support@quickpos.com.ng',
-    supportCopyTo: process.env.EMAIL_SUPPORT_COPY_TO || 'support@quickpos.com.ng',
-    appUrl: process.env.EMAIL_APP_URL || 'https://quickpos.com.ng/account#signin',
+    from: mainDomainEmail('EMAIL_FROM', 'QuickPOS <support@quickpos.com.ng>'),
+    welcomeFrom: mainDomainEmail('EMAIL_WELCOME_FROM', 'QuickPOS <noreply@quickpos.com.ng>'),
+    replyTo: mainDomainEmail('EMAIL_REPLY_TO', 'support@quickpos.com.ng'),
+    supportCopyTo: supportInbox('EMAIL_SUPPORT_COPY_TO', 'support@quickpos.com.ng'),
+    appUrl: mainDomainUrl('EMAIL_APP_URL', 'https://quickpos.com.ng/account#signin'),
   },
 
   growth: {
@@ -148,16 +185,12 @@ const config = {
   },
 
   auth: {
-    passwordResetUrl:
-      process.env.PASSWORD_RESET_URL ||
-      'https://quickpos.com.ng/account#reset-password',
+    passwordResetUrl: mainDomainUrl('PASSWORD_RESET_URL', 'https://quickpos.com.ng/account#reset-password'),
     passwordResetExpiryMinutes: Number(process.env.PASSWORD_RESET_EXPIRY_MINUTES) || 30,
   },
 
   billing: {
-    checkoutReturnUrl:
-      process.env.BILLING_RETURN_URL ||
-      'https://quickpos.com.ng/account#billing',
+    checkoutReturnUrl: mainDomainUrl('BILLING_RETURN_URL', 'https://quickpos.com.ng/account#billing'),
     cronSecret: process.env.CRON_SECRET || '',
   },
 
@@ -167,17 +200,20 @@ const config = {
   },
 
   downloads: {
-    manifestUrl:
-      process.env.RELEASE_MANIFEST_URL ||
-      process.env.DOWNLOADS_MANIFEST_URL ||
-      QUICKPOS_RELEASE_MANIFEST_URL,
+    manifestUrl: mainDomainUrl(
+      'RELEASE_MANIFEST_URL',
+      mainDomainUrl('DOWNLOADS_MANIFEST_URL', QUICKPOS_RELEASE_MANIFEST_URL),
+    ),
     githubLatestReleaseUrl:
       process.env.GITHUB_LATEST_RELEASE_URL ||
       QUICKPOS_GITHUB_LATEST_URL,
-    iosWebUrl:
-      process.env.IOS_WEB_APP_URL ||
-      QUICKPOS_WEB_APP_URL,
+    iosWebUrl: mainDomainUrl('IOS_WEB_APP_URL', QUICKPOS_WEB_APP_URL),
   },
 };
+
+if (ignoredSettings.length) {
+  // Names only: the values may be private. Remove these settings in Vercel.
+  console.warn(`Ignored settings that do not use quickpos.com.ng: ${ignoredSettings.join(', ')}`);
+}
 
 export default config;

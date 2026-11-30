@@ -4,7 +4,6 @@ import test from 'node:test';
 import { handleUpdateFeed } from './worker.mjs';
 
 const root = 'https://downloads.quickpos.com.ng';
-const legacy = 'https://downloads.quickpos.name.ng';
 const slug = 'v1.0.12';
 const version = slug.slice(1);
 const releases = 'https://github.com/sirdavid001/POS/releases/download/' + slug + '/';
@@ -31,8 +30,8 @@ async function mockFetch(url, options = {}) {
   throw new Error('Unexpected upstream request');
 }
 
-test('serves the manifest on both existing update hosts, with public CORS and safe release text', async () => {
-  for (const host of [root, legacy]) {
+test('serves the manifest with public CORS and safe release text', async () => {
+  for (const host of [root]) {
     const result = await send(host + '/latest.json');
     assert.equal(result.status, 200);
     assert.equal(result.headers.get('Access-Control-Allow-Origin'), '*');

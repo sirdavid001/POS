@@ -2,7 +2,7 @@
 import { isInstallerAsset, manifestFromGitHubRelease, QUICKPOS_GITHUB_LATEST_URL, QUICKPOS_GITHUB_RELEASES_URL } from '../../packages/shared/src/releases.js';
 import { QUICKPOS_RELEASES_ORIGIN, QUICKPOS_WEB_APP_URL } from '../../packages/shared/src/urls.js';
 
-const allowedHosts = new Set([new URL(QUICKPOS_RELEASES_ORIGIN).hostname, 'downloads.quickpos.name.ng', 'localhost', '127.0.0.1']);
+const allowedHosts = new Set([new URL(QUICKPOS_RELEASES_ORIGIN).hostname, 'localhost', '127.0.0.1']);
 const desktopChannels = new Map([
   ['/desktop/windows/latest.yml', 'latest.yml'],
   ['/desktop/linux/latest-linux.yml', 'latest-linux.yml'],
