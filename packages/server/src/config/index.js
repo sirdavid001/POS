@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
-import { QUICKPOS_WEB_APP_URL } from '../../../shared/src/urls.js';
+import { QUICKPOS_WEB_APP_URL, QUICKPOS_RELEASE_MANIFEST_URL } from '../../../shared/src/urls.js';
+import { QUICKPOS_GITHUB_LATEST_URL } from '../../../shared/src/releases.js';
 import {
   getDefaultProviderCurrencies,
   parseCurrencyPlanIds,
@@ -169,10 +170,10 @@ const config = {
     manifestUrl:
       process.env.RELEASE_MANIFEST_URL ||
       process.env.DOWNLOADS_MANIFEST_URL ||
-      'https://downloads.quickpos.com.ng/latest.json',
+      QUICKPOS_RELEASE_MANIFEST_URL,
     githubLatestReleaseUrl:
       process.env.GITHUB_LATEST_RELEASE_URL ||
-      'https://api.github.com/repos/sirdavid001/POS/releases/latest',
+      QUICKPOS_GITHUB_LATEST_URL,
     iosWebUrl:
       process.env.IOS_WEB_APP_URL ||
       QUICKPOS_WEB_APP_URL,

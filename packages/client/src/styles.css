@@ -1636,6 +1636,7 @@ select.input { appearance: none; cursor: pointer; }
   color: var(--color-text-muted);
   font-size: 0.75rem;
 }
+.app-update-banner [hidden] { display: none; }
 
 @media (max-width: 700px) {
   .statement-summary-grid {

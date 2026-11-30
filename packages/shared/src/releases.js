@@ -31,25 +31,32 @@ function assetDetails(name) {
   return null;
 }
 
-export function manifestFromGitHubRelease(release) {
-  const version = String(release.tag_name || release.name || '').replace(/^v/, '').replace(/^QuickPOS\s+/i, '');
-  if (!version) return null;
+export function manifestFromGitHubRelease(release, iosWebUrl = null) {
+  const version = typeof release?.tag_name === 'string' ? release.tag_name.slice(1) : '';
+  if (!isReleaseVersion(version) || release.tag_name !== `v${version}` || release.draft || release.prerelease || !Array.isArray(release.assets)) return null;
 
   const releaseNotes = `QuickPOS ${version} multi-platform release`;
-  const releases = (release.assets || []).flatMap((asset) => {
+  const releases = release.assets.flatMap((asset) => {
+    if (!isInstallerAsset(asset?.name, version) ||
+        asset.browser_download_url !== `${QUICKPOS_GITHUB_RELEASES_URL}v${version}/${asset.name}` ||
+        !/^sha256:[0-9a-f]{64}$/i.test(asset.digest || '')) return [];
     const details = assetDetails(asset.name);
-    if (!details) return [];
     return [{
       ...details,
       version,
-      url: asset.browser_download_url,
-      sha256: asset.digest?.replace(/^sha256:/, '') || null,
+      url: `${QUICKPOS_RELEASES_ORIGIN}/releases/${version}/${asset.name}`,
+      sha256: asset.digest.slice(7),
       size: asset.size,
       size_display: displaySize(asset.size),
       release_notes: releaseNotes,
       minimum_supported_version: version,
       status: 'available',
     }];
+  });
+  if (iosWebUrl === QUICKPOS_WEB_APP_URL) releases.push({
+    platform: 'ios', architecture: 'web', file_type: 'PWA', version, url: QUICKPOS_WEB_APP_URL,
+    sha256: null, signature_status: 'web', status: 'available', minimum_supported_version: version,
+    release_notes: 'Open QuickPOS from the Home Screen to load the latest web app.',
   });
 
   return {
@@ -60,4 +67,26 @@ export function manifestFromGitHubRelease(release) {
     minimum_supported_version: version,
     releases,
   };
+}
+import { QUICKPOS_RELEASES_ORIGIN, QUICKPOS_WEB_APP_URL } from './urls.js';
+
+export const QUICKPOS_GITHUB_RELEASES_URL = 'https://github.com/sirdavid001/POS/releases/download/';
+export const QUICKPOS_GITHUB_LATEST_URL = 'https://api.github.com/repos/sirdavid001/POS/releases/latest';
+const releaseVersionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+export function isReleaseVersion(version) {
+  return typeof version === 'string' && releaseVersionPattern.test(version);
+}
+
+export function isInstallerAsset(name, version) {
+  if (!isReleaseVersion(version)) return false;
+  return [
+    `QuickPOS-Setup-${version}.exe`,
+    `QuickPOS-${version}.apk`,
+    `QuickPOS-${version}-x64.dmg`,
+    `QuickPOS-${version}-arm64.dmg`,
+    `QuickPOS-${version}-universal.dmg`,
+    `QuickPOS-${version}-x86_64.AppImage`,
+    `QuickPOS-${version}-amd64.deb`,
+  ].includes(name);
 }

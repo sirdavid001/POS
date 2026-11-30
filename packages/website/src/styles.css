@@ -3714,17 +3714,21 @@ h1, h2, h3 { font-weight: 500; text-wrap: balance; }
   .account-overview-card { min-height: 150px; }
 }
 
-/* A single checkout, with setup progress alongside it when space allows. */
 .account-panel-heading h2 { scroll-margin-top: 6rem; }
-.activation-steps { display: grid; gap: 14px; margin: 14px 0; padding: 0; list-style: none; }
-.activation-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
+.activation-steps {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+  margin: 18px 0; padding: 4px; list-style: none; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--color-surface-2);
+}
+.activation-steps li { display: flex; gap: 9px; align-items: center; min-width: 0; padding: 11px; border-radius: 8px; }
+.activation-steps li[aria-current="step"] { background: var(--color-surface-3); box-shadow: inset 0 -2px var(--color-primary-light); }
 .activation-steps li > span {
-  display: grid; place-items: center; width: 28px; height: 28px;
+  display: grid; place-items: center; flex: 0 0 26px; width: 26px; height: 26px;
   border: 1px solid var(--line); border-radius: 50%; color: var(--color-text-muted); font-size: 12px; font-weight: 700;
 }
 .activation-steps li[aria-current="step"] > span,
 .activation-steps li[data-complete] > span { border-color: var(--color-primary-light); color: var(--color-primary-light); }
-.activation-steps strong { display: block; color: var(--color-text); font-size: 14px; }
+.activation-steps strong { display: block; color: var(--color-text); font-size: 14px; line-height: 1.25; }
 .activation-steps li p,
 .activation-note { margin: 2px 0 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.5; }
 .activation-text-link { color: var(--color-primary-light); text-decoration: underline; text-underline-offset: 3px; }
@@ -3735,13 +3739,8 @@ h1, h2, h3 { font-weight: 500; text-wrap: balance; }
   margin-bottom: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--color-surface-3);
 }
 .account-activation-prompt p { margin: 3px 0 0; color: var(--color-text-muted); font-size: 14px; }
-.billing-purchase-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
-.billing-purchase,
-.billing-setup { min-width: 0; padding: clamp(14px, 2.5vw, 24px); border: 1px solid var(--line); border-radius: 12px; }
-.billing-purchase { background: var(--color-surface-3); }
-.billing-purchase h3,
-.billing-setup h3 { margin: 0 0 12px; font-size: 18px; }
-.billing-setup .activation-steps { margin-bottom: 0; }
+.billing-purchase { min-width: 0; padding: clamp(14px, 2.5vw, 24px); border: 1px solid var(--line); border-radius: 12px; background: var(--color-surface-2); }
+.billing-purchase :is(h2, h3) { margin: 0 0 12px; font-size: 18px; }
 .billing-payment-form { display: grid; gap: 16px; }
 .billing-field { display: grid; gap: 6px; }
 .billing-field label,
@@ -3778,18 +3777,21 @@ h1, h2, h3 { font-weight: 500; text-wrap: balance; }
 .billing-field-error:focus,
 .account-optional-field summary:focus-visible { outline: 2px solid var(--color-primary-light); outline-offset: 3px; }
 .billing-alert [data-check-payment] { margin-inline-end: 12px; }
-.account-gate-shell { max-width: 940px; }
-.account-gate-heading { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+.account-gate-shell { max-width: 720px; }
+.account-gate-heading { margin-bottom: 18px; }
 .account-gate-heading .page-intro { max-width: 570px; }
 .account-gate-heading h1 { margin: 8px 0; font-size: clamp(30px, 5vw, 46px); line-height: 1.1; }
-.account-gate-heading p, .account-gate-help { color: var(--color-text-muted); }
-.account-gate-heading .button { min-height: 44px; }
-.account-gate-help { margin: 18px 0 0; font-size: 14px; }
+.account-gate-heading p { color: var(--color-text-muted); }
+.account-gate-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 14px; }
+.account-gate-actions :is(.activation-text-link, .button) { min-height: 44px; }
+.account-gate-actions .activation-text-link { display: inline-flex; align-items: center; }
 @media (prefers-color-scheme: light) {
   .billing-field-error { color: oklch(0.45 0.18 25); }
 }
-@media (min-width: 980px) {
-  .billing-purchase-layout.has-activation { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+@media (max-width: 560px) {
+  .activation-steps li { flex-direction: column; align-items: flex-start; gap: 7px; padding: 9px; }
+  .activation-steps strong, .activation-steps li p { font-size: 12px; }
+}
 /* A real QuickPOS screen under each topic page's introduction. */
 .page-shot { padding: 8px 0 64px; }
 .page-shot-frame {

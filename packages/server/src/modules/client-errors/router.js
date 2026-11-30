@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import logger from '../../config/logger.js';
-import { createErrorId } from '../../utils/errors.js';
+import { createErrorId, redactErrorDetails } from '../../utils/errors.js';
 
 // The POS app, the console and the website show people a generic message with
 // an error ID when their own code fails, and send the full error here so it
@@ -29,8 +29,8 @@ router.post('/', reportLimiter, (req, res) => {
     errorId,
     app: APPS.has(body.app) ? body.app : 'unknown',
     name: text(body.name, 80),
-    error: text(body.message, 500),
-    stack: text(body.stack, 4000),
+    error: redactErrorDetails(body.message, 500),
+    stack: redactErrorDetails(body.stack),
     page: text(body.page, 300).split('?')[0],
     release: text(body.release, 40),
     userAgent: text(req.get('user-agent'), 300),

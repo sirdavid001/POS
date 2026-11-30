@@ -4,7 +4,7 @@ const DOWNLOADS_URL = 'https://quickpos.com.ng/downloads';
 const ACCOUNT_URL = 'https://quickpos.com.ng/account';
 const CHECKOUT_RETURN_FIELDS = ['payment_return', 'status', 'reference', 'trxref', 'tx_ref', 'transaction_id'];
 
-function isNativeAppShell() {
+export function isNativeAppShell() {
   const protocol = window.location.protocol;
   const capacitor = window.Capacitor;
 

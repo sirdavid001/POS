@@ -140,6 +140,7 @@ jobs:
           path: |
             release-ci/*.AppImage
             release-ci/*.deb
+            release-ci/latest-linux.yml
 
   publish:
     needs: [windows, android, macos, linux]
@@ -161,7 +162,7 @@ jobs:
             --version "$VERSION" \
             --minimum "$VERSION" \
             --notes "QuickPOS $VERSION multi-platform release" \
-            --base-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}" \
+            --base-url "https://downloads.quickpos.com.ng/releases/$VERSION" \
             --flat-artifact-urls \
             --ios-web-url "https://app.quickpos.com.ng"
       - name: Publish GitHub release

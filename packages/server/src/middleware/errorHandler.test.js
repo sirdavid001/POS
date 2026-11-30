@@ -10,14 +10,18 @@ vi.doMock('../config/logger.js', () => ({
   },
 }));
 
-const { errorHandler, notFound } = await import('./errorHandler.js');
+const { errorHandler, maskDirectErrorResponses, notFound } = await import('./errorHandler.js');
 const { default: clientErrorsRouter } = await import('../modules/client-errors/router.js');
 
 async function request(throwError, { method = 'GET', path = '/boom?token=secret', body } = {}) {
   const app = express();
+  app.use(maskDirectErrorResponses);
   app.use(express.json());
   app.use((req, res, next) => { req.user = { id: 7, store_id: 4 }; next(); });
   app.use('/api/v1/client-errors', clientErrorsRouter);
+  app.get('/locked', (_req, res) => res.status(402).json({
+    error: 'Internal activation details', code: 'SUBSCRIPTION_EXPIRED', subscription: { can_write: false },
+  }));
   app.all('/boom', () => { throw throwError(); });
   app.use(notFound);
   app.use(errorHandler);
@@ -64,7 +68,7 @@ describe('error messages people see', () => {
     expect(response.status).toBe(400);
     expect(response.body.error).toBe(`This request could not be completed. Please check it and try again. Error ID: ${response.body.error_id}`);
     expect(logged[0].level).toBe('warn');
-    expect(logged[0].meta.error).toBe('Invalid key sk_live_123 for merchant');
+    expect(logged[0].meta.error).toBe('Invalid key [payment key removed] for merchant');
   });
 
   test('wording written for people is shown, with the ID alongside', async () => {
@@ -75,11 +79,19 @@ describe('error messages people see', () => {
     }));
     expect(response.status).toBe(409);
     expect(response.body).toEqual({
-      error: 'The payment is not complete yet.',
+      error: `The payment is not complete yet. Error ID: ${response.body.error_id}`,
       code: 'PAYMENT_NOT_COMPLETE',
       error_id: response.body.error_id,
     });
     expect(logged[0].meta.error).toBe('internal detail');
+  });
+
+  test('direct failures receive a reference while keeping the subscription controls', async () => {
+    const response = await request(() => null, { path: '/locked' });
+    expect(response.body).toMatchObject({ code: 'SUBSCRIPTION_EXPIRED', subscription: { can_write: false } });
+    expect(response.body.error).toContain(response.header);
+    expect(response.body.error).not.toContain('Internal activation');
+    expect(logged[0].meta).toMatchObject({ errorId: response.header, error: 'Internal activation details' });
   });
 
   test('known database and request problems get a clear generic message', async () => {

@@ -8,7 +8,7 @@ import { WebSocketServer } from 'ws';
 
 import config from './config/index.js';
 import logger from './config/logger.js';
-import { errorHandler, notFound } from './middleware/errorHandler.js';
+import { errorHandler, maskDirectErrorResponses, notFound } from './middleware/errorHandler.js';
 import { PostgresRateLimitStore } from './middleware/postgres-rate-limit-store.js';
 
 // Route imports
@@ -42,6 +42,7 @@ if (isVercel) {
   app.set('trust proxy', 1);
 }
 app.use(helmet());
+app.use(maskDirectErrorResponses);
 const corsOptions = {
   origin(origin, callback) {
     if (!origin || config.corsOrigins.includes(origin)) {
@@ -53,7 +54,7 @@ const corsOptions = {
     callback(error);
   },
   credentials: true,
-  exposedHeaders: ['Content-Disposition'],
+  exposedHeaders: ['Content-Disposition', 'X-Error-Id'],
 };
 app.use(cors(corsOptions));
 app.use(express.json({

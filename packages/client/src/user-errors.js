@@ -7,7 +7,7 @@ const API_BASE = resolveApiBase(import.meta.env.VITE_API_URL, {
   development: import.meta.env.DEV,
 });
 
-export const { errorText, watchUncaughtErrors } = createErrorReporter({
+export const { errorText, report: reportAppError, watchUncaughtErrors } = createErrorReporter({
   app: 'pos',
   endpoint: `${API_BASE}/client-errors`,
 });

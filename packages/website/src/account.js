@@ -498,22 +498,20 @@ function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
 }
 
-function activationSteps({ registered = false, billing = false } = {}) {
+function activationSteps(activeStep = 1) {
+  const steps = ['Create account', 'Activate store', 'Download app'];
   return `
     <ol class="activation-steps" aria-label="Store setup checklist" role="list">
-      <li${registered ? ' data-complete' : ' aria-current="step"'}>
-        <span aria-hidden="true">${registered ? '✓' : '1'}</span>
-        <div><strong>${registered ? 'Store account created' : 'Create your store account'}</strong>
-        <p>${registered ? 'You can use this login in the app.' : 'No payment is collected at signup.'}</p></div>
-      </li>
-      <li${billing ? ' aria-current="step"' : ''}>
-        <span aria-hidden="true">2</span>
-        <div><strong>Activate your store</strong><p>One payment covers your first five months.</p></div>
-      </li>
-      <li>
-        <span aria-hidden="true">3</span>
-        <div><strong>Download QuickPOS</strong><p>Install the app after payment is confirmed.</p></div>
-      </li>
+      ${steps.map((label, index) => {
+        const step = index + 1;
+        const done = step < activeStep;
+        const current = step === activeStep;
+        return `<li${done ? ' data-complete' : current ? ' aria-current="step"' : ''}>
+          <span aria-hidden="true">${done ? '✓' : step}</span>
+          <div><strong>${done && step === 1 ? 'Account created' : label}</strong>
+          <p>${done ? 'Complete' : current ? 'Current step' : 'Upcoming'}</p></div>
+        </li>`;
+      }).join('')}
     </ol>
   `;
 }
@@ -879,11 +877,11 @@ function renderBillingCheckout(plans, subscription, billingCurrency) {
   if (!subscription || subscription.status === 'grandfathered') return '';
 
   const single = choices.length === 1 ? choices[0] : null;
+  const checkoutHeading = subscription.can_write ? 'h3' : 'h2';
   const checkoutDetails = (plan) => `data-provider-options="${plan.providers.join(' ')}" data-total="${escapeHtml(plan.price)}" data-cadence="${escapeHtml(planCadence(plan))}" data-recurring="${Boolean(plan.recurring)}"`;
   return `
-    <div class="billing-purchase-layout ${activation ? 'has-activation' : ''}">
       <section class="billing-purchase" aria-labelledby="billing-purchase-title">
-        <h3 id="billing-purchase-title">${activation ? 'Activation checkout' : 'Renewal checkout'}</h3>
+        <${checkoutHeading} id="billing-purchase-title">${activation ? 'Activation checkout' : 'Renewal checkout'}</${checkoutHeading}>
         ${!canCheckout ? `
           ${single?.price ? `<p class="billing-total"><strong>${escapeHtml(single.price)}</strong> <span>${currency} · ${planCadence(single)}</span></p>` : ''}
           <p>Online checkout isn’t available in ${currency} for your plan right now.</p>
@@ -935,11 +933,6 @@ function renderBillingCheckout(plans, subscription, billingCurrency) {
           </form>
         `}
       </section>
-      ${activation ? `<section class="billing-setup" aria-label="Setup progress">
-        <h3>Get ready to sell</h3>
-        ${activationSteps({ registered: true, billing: true })}
-      </section>` : ''}
-    </div>
   `;
 }
 
@@ -961,22 +954,24 @@ function keepActivationRoute() {
   window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}#billing`);
 }
 
-function renderActivationGate(store, checkout, flash, renewal = false) {
+function renderActivationGate(checkout, flash, renewal = false) {
   keepActivationRoute();
   root.innerHTML = `
     <section class="section account-section" data-account-gate aria-labelledby="activation-gate-title">
       <div class="site-shell account-gate-shell">
         <header class="account-gate-heading">
           <div class="page-intro">
-            <span class="eyebrow">${renewal ? 'Billing' : 'Setup · Step 2 of 3'}</span>
             <h1 id="activation-gate-title" tabindex="-1">${renewal ? 'Renew your store access' : 'Activate your store'}</h1>
-            <p>${renewal ? 'Your paid term has ended. Renew to reopen the staff area, downloads, and the POS app.' : `${escapeHtml(store?.name || 'Your store')} is registered. Complete the one-time payment to unlock the portal and start using QuickPOS.`}</p>
+            <p>${renewal ? 'Your paid term has ended. Choose a plan to restore access.' : 'A one-time payment unlocks your first five months of QuickPOS.'}</p>
           </div>
-          <button class="button button-secondary" type="button" id="account-logout">Sign out</button>
         </header>
+        ${renewal ? '' : activationSteps(2)}
         <div data-account-alert></div>
         ${checkout}
-        <p class="account-gate-help">Need a hand? <a class="activation-text-link" href="/support">Contact QuickPOS support</a>.</p>
+        <div class="account-gate-actions">
+          <a class="activation-text-link" href="/support">Contact support</a>
+          <button class="button button-secondary" type="button" id="account-logout">Sign out</button>
+        </div>
       </div>
     </section>
   `;
@@ -1001,7 +996,7 @@ function renderPortal({ overview, plans, transactions, staff = [], billingCurren
     </div>
   ` : renderBillingCheckout(plans, subscription, billingCurrency);
   if (needsInitialActivation(subscription)) {
-    renderActivationGate(store, checkout, flash, subscription?.activation_required === false);
+    renderActivationGate(checkout, flash, subscription?.activation_required === false);
     return;
   }
   const confirmedTransactions = transactions.filter((transaction) => transaction.status === 'success');

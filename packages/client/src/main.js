@@ -2,9 +2,9 @@ import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 import { attemptSync, refreshOfflineSnapshot } from './sync.js';
 import { router } from './router.js';
-import { checkForAppUpdate } from './updates.js';
+import { checkForAppUpdate, showWebAppUpdate } from './updates.js';
 import { api } from './api.js';
-import { canAccessInstalledApp, redirectHostedEntry, renderInstallRequiredPage } from './installGate.js';
+import { canAccessInstalledApp, isNativeAppShell, redirectHostedEntry, renderInstallRequiredPage } from './installGate.js';
 import { toast } from './utils.js';
 import { initDialogs } from './dialog.js';
 import { watchUncaughtErrors } from './user-errors.js';
@@ -20,14 +20,13 @@ async function startApplication() {
     return;
   }
 
-  // Service workers are unavailable when Electron loads the bundled app over file://.
-  if (window.location.protocol !== 'file:') {
-    registerSW({
+  if (!isNativeAppShell()) {
+    const updateWebApp = registerSW({
       onNeedRefresh() {
-        console.log('New content available, ready to update.');
+        showWebAppUpdate(() => updateWebApp(true));
       },
-      onOfflineReady() {
-        console.log('App ready to work offline');
+      onRegisteredSW(_url, registration) {
+        window.addEventListener('focus', () => registration?.update().catch(() => {}));
       },
     });
   }
@@ -71,6 +70,7 @@ async function startApplication() {
   window.addEventListener('online', () => {
     attemptSync({ manual: false });
     connectWebSocket();
+    checkForAppUpdate();
   });
   window.addEventListener('offline', () => {
     clearTimeout(wsReconnectTimer);
@@ -79,7 +79,9 @@ async function startApplication() {
   window.addEventListener('quickpos-auth-changed', () => {
     if (localStorage.getItem('user')) {
       connectWebSocket();
+      checkForAppUpdate();
     } else {
+      document.querySelector('.app-update-banner[data-version]')?.remove();
       clearTimeout(wsReconnectTimer);
       activeWebSocket?.close();
     }

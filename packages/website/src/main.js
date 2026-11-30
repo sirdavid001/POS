@@ -1,6 +1,6 @@
 import './styles.css';
 import { inject, track } from '@vercel/analytics';
-import { manifestFromGitHubRelease } from '../../shared/src/releases.js';
+import { QUICKPOS_RELEASE_MANIFEST_URL } from '../../shared/src/urls.js';
 import { resolveApiBase } from '../../shared/src/api.js';
 import { clearStoredSiteSession, readSiteSession, SITE_SESSION_EVENT } from './session.js';
 import { watchUncaughtErrors } from './user-errors.js';
@@ -391,33 +391,8 @@ function releaseVariantLabel(platform, release) {
 }
 
 async function fetchReleaseManifest() {
-  const manifestUrls = [
-    import.meta.env.VITE_RELEASE_MANIFEST_URL,
-  ].filter(Boolean);
-
-  for (const manifestUrl of manifestUrls) {
-    try {
-      const response = await fetch(manifestUrl, { cache: 'no-store' });
-      if (response.ok) return response.json();
-    } catch {
-      // Try the next official release source.
-    }
-  }
-
-  try {
-    const response = await fetch(
-      'https://api.github.com/repos/sirdavid001/POS/releases/latest',
-      { cache: 'no-store' },
-    );
-    if (response.ok) {
-      const manifest = manifestFromGitHubRelease(await response.json());
-      if (manifest) return manifest;
-    }
-  } catch {
-    // Fall through to the hosted release manifest.
-  }
-
-  const response = await fetch('https://downloads.quickpos.com.ng/latest.json', {
+  const url = (import.meta.env.DEV && import.meta.env.VITE_RELEASE_MANIFEST_URL) || QUICKPOS_RELEASE_MANIFEST_URL;
+  const response = await fetch(url, {
     cache: 'no-store',
   });
   if (!response.ok) throw new Error('Release manifest unavailable');

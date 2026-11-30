@@ -1,8 +1,29 @@
 import logger from '../config/logger.js';
-import { createErrorId, requestPath } from '../utils/errors.js';
+import { createErrorId, redactErrorDetails, requestPath } from '../utils/errors.js';
 
 const SERVER_PROBLEM = 'Something went wrong on our side. Please try again.';
 const REQUEST_PROBLEM = 'This request could not be completed. Please check it and try again.';
+
+export function maskDirectErrorResponses(req, res, next) {
+  const send = res.json.bind(res);
+  res.json = (body) => {
+    if (res.statusCode < 400 || !body || typeof body !== 'object' || Array.isArray(body) || body.error_id) return send(body);
+    const { error, message, details, errors, stack, ...fields } = body;
+    const errorId = createErrorId();
+    const status = res.statusCode;
+    logger.log(status >= 500 ? 'error' : 'warn', 'Request failed', {
+      errorId, status, method: req.method, path: requestPath(req), code: fields.code,
+      error: redactErrorDetails(error || message),
+      stack: redactErrorDetails(stack),
+      details: redactErrorDetails(JSON.stringify(details ?? errors)),
+    });
+    res.set('X-Error-Id', errorId);
+    const description = status === 429 ? 'Too many attempts. Please wait and try again.'
+      : status >= 500 ? SERVER_PROBLEM : REQUEST_PROBLEM;
+    return send({ ...fields, error: `${description} Error ID: ${errorId}`, error_id: errorId });
+  };
+  next();
+}
 
 // Errors with a well-known cause get a clearer, still generic, message.
 function knownError(err) {
@@ -21,12 +42,13 @@ function providerDetails(err) {
   } catch {
     data = String(err.response.data).slice(0, 2000);
   }
-  return { status: err.response.status, data };
+  return { status: err.response.status, data: redactErrorDetails(data, 2000) };
 }
 
 // Every error gets an ID. People see only wording written for them, or a
 // generic message with the ID; the full error goes to the logs under that ID.
-export const errorHandler = (err, req, res, _next) => {
+export const errorHandler = (err, req, res, next) => {
+  if (res.headersSent) return next(err);
   const errorId = createErrorId();
   const known = knownError(err);
   const rawStatus = Number(err.statusCode || err.status);
@@ -37,9 +59,9 @@ export const errorHandler = (err, req, res, _next) => {
     errorId,
     status,
     code: err.code,
-    error: err.message,
-    stack: err.stack,
-    cause: err.cause?.message,
+    error: redactErrorDetails(err.message),
+    stack: redactErrorDetails(err.stack),
+    cause: redactErrorDetails(err.cause?.message),
     provider: providerDetails(err),
     method: req.method,
     path: requestPath(req),
@@ -50,7 +72,7 @@ export const errorHandler = (err, req, res, _next) => {
   res.set('X-Error-Id', errorId);
   if (publicMessage) {
     return res.status(status).json({
-      error: publicMessage,
+      error: `${publicMessage} Error ID: ${errorId}`,
       ...(err.code ? { code: err.code } : {}),
       error_id: errorId,
     });
