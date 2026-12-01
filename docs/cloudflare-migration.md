@@ -28,8 +28,6 @@
 
 The Postgres data stays in the same database during deployment and rollback.
 
-## Temporary portal during the Vercel outage
+## Checkout returns during the cutover
 
-The website Worker currently serves `portal.quickpos.com.ng`. The API allows that origin and returns checkout traffic to its billing page. Search indexing is disabled for the temporary hostname.
-
-After restoring the apex and app hosts, switch the API's `BILLING_RETURN_URL` back to `https://quickpos.com.ng/account#billing` and confirm cancelled checkouts return to Billing. Keep the temporary portal serving in-flight checkout returns until they have cleared.
+The API sends new checkout returns to `https://quickpos.com.ng/account#billing`. The website Worker also serves `portal.quickpos.com.ng` for checkout links issued during the outage. Search indexing is disabled for that hostname.
