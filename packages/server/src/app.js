@@ -31,14 +31,14 @@ import supportRouter from './modules/support/router.js';
 import syncRouter from './modules/sync/router.js';
 import platformRouter from './modules/platform/router.js';
 import clientErrorsRouter from './modules/client-errors/router.js';
-import { query } from './config/database.js';
+import { databaseSource, query } from './config/database.js';
+import { runsOnCloudflare, runsOnVercel, workerRateLimit } from './config/runtime.js';
 
 const app = express();
-const isVercel = process.env.VERCEL === '1';
-const server = isVercel ? null : createServer(app);
+const server = runsOnCloudflare || runsOnVercel ? null : createServer(app);
 
 // ---- Middleware ----
-if (isVercel) {
+if (runsOnVercel) {
   app.set('trust proxy', 1);
 }
 app.use(helmet());
@@ -67,6 +67,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Rate limiting
 const limiter = rateLimit({
+  ...workerRateLimit,
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 200,
   legacyHeaders: false,
@@ -82,6 +83,7 @@ app.use('/api/', limiter);
 
 // Stricter rate limit for auth endpoints
 const authLimiter = rateLimit({
+  ...workerRateLimit,
   windowMs: 15 * 60 * 1000,
   max: 20,
   legacyHeaders: false,
@@ -126,23 +128,23 @@ app.get('/', (req, res) => {
     ...getHealthPayload(),
     apiBase: '/api/v1',
     health: '/api/health',
-    databaseSource: config.db.source,
+    databaseSource: databaseSource(),
   });
 });
 
 async function handleHealth(req, res) {
   try {
     await query('SELECT 1');
-    res.json(getHealthPayload({ database: 'ok', databaseSource: config.db.source }));
+    res.json(getHealthPayload({ database: 'ok', databaseSource: databaseSource() }));
   } catch (err) {
     logger.error('Health check failed', {
       error: err.message,
       code: err.code,
       path: req.path,
       method: req.method,
-      databaseSource: config.db.source,
+      databaseSource: databaseSource(),
     });
-    res.status(503).json(getHealthPayload({ status: 'error', database: 'unavailable', databaseSource: config.db.source }));
+    res.status(503).json(getHealthPayload({ status: 'error', database: 'unavailable', databaseSource: databaseSource() }));
   }
 }
 

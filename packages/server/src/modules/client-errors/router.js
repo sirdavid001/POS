@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import logger from '../../config/logger.js';
+import { runsOnCloudflare, workerRateLimit } from '../../config/runtime.js';
+import { PostgresRateLimitStore } from '../../middleware/postgres-rate-limit-store.js';
 import { createErrorId, redactErrorDetails } from '../../utils/errors.js';
 
 // The POS app, the console and the website show people a generic message with
@@ -15,6 +17,8 @@ function text(value, max) {
 }
 
 const reportLimiter = rateLimit({
+  ...workerRateLimit,
+  ...(runsOnCloudflare ? { store: new PostgresRateLimitStore('client-errors') } : {}),
   windowMs: 15 * 60 * 1000,
   max: 30,
   legacyHeaders: false,

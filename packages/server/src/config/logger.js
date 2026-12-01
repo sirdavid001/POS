@@ -1,10 +1,11 @@
 import winston from 'winston';
 import config from './index.js';
 
-const isVercel = process.env.VERCEL === '1';
+import { runsOnCloudflare, runsOnVercel } from './runtime.js';
+
 const transports = [];
 
-if (!isVercel) {
+if (!runsOnCloudflare && !runsOnVercel) {
   transports.push(
     new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
     new winston.transports.File({ filename: 'logs/combined.log' })

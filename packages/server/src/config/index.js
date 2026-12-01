@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { runsOnCloudflare, runsOnVercel } from './runtime.js';
 import {
   QUICKPOS_RELEASE_MANIFEST_URL,
   QUICKPOS_WEB_APP_URL,
@@ -13,7 +14,7 @@ import {
   parseCurrencyPrices,
 } from '../modules/billing/currency.js';
 // Load .env for local development; Vercel injects env vars directly
-if (process.env.VERCEL !== '1') {
+if (!runsOnCloudflare && !runsOnVercel) {
   dotenv.config({ path: '../../.env' });
 }
 
@@ -128,7 +129,7 @@ const corsOrigins = parseOrigins(
     ? ''
     : 'http://localhost:5173,http://localhost,https://localhost,capacitor://localhost,null')
 );
-if (process.env.VERCEL === '1') corsOrigins.push(QUICKPOS_WEB_APP_URL);
+if (runsOnCloudflare || runsOnVercel) corsOrigins.push(QUICKPOS_WEB_APP_URL);
 
 const config = {
   port: process.env.PORT || 3001,
@@ -212,7 +213,7 @@ const config = {
 };
 
 if (ignoredSettings.length) {
-  // Names only: the values may be private. Remove these settings in Vercel.
+  // Names only: the values may be private.
   console.warn(`Ignored settings that do not use quickpos.com.ng: ${ignoredSettings.join(', ')}`);
 }
 

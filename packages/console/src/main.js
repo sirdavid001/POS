@@ -1,24 +1,9 @@
 import './styles.css';
 import { createErrorReporter } from './user-errors.js';
+import { resolveApiBase } from '../../shared/src/api.js';
 
 const app = document.getElementById('app');
 const liveStatus = document.getElementById('live-status');
-const PRODUCTION_API_BASE = 'https://pos-server-six.vercel.app/api/v1';
-
-function resolveApiBase(rawValue, { development = false } = {}) {
-  const fallback = development ? '/api/v1' : PRODUCTION_API_BASE;
-  const value = rawValue?.trim();
-  if (!value) return fallback;
-  if (value.startsWith('/')) return value;
-  try {
-    const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
-    if (url.pathname === '/' || url.pathname === '') url.pathname = '/api/v1';
-    return url.toString().replace(/\/$/, '');
-  } catch {
-    return fallback;
-  }
-}
-
 const API_BASE = resolveApiBase(import.meta.env.VITE_API_URL, {
   development: import.meta.env.DEV,
 });

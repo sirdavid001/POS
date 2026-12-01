@@ -1,0 +1,165 @@
+/*
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/about
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/about.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/account-deletion
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+  X-Robots-Tag: noindex, noarchive
+
+/account-deletion.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+  X-Robots-Tag: noindex, noarchive
+
+/account
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+  X-Robots-Tag: noindex, noarchive
+
+/account.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+  X-Robots-Tag: noindex, noarchive
+
+/android-pos-app
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/android-pos-app.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/barcode-pos-system
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/barcode-pos-system.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/best-pos-software-nigeria
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/best-pos-software-nigeria.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/boutique-pos-software
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/boutique-pos-software.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/downloads
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/downloads.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/faq
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/faq.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/features
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/features.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/index.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/inventory-and-sales-software
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/inventory-and-sales-software.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/legal
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/legal.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/offline-pos-software
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/offline-pos-software.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/pos-for-small-business
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/pos-for-small-business.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/pos-machine-vs-pos-software-nigeria
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/pos-machine-vs-pos-software-nigeria.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/pricing
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/pricing.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/privacy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/privacy.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/refund
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/refund.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/retail-pos-software
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/retail-pos-software.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/retail-sales-reporting-software
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/retail-sales-reporting-software.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/supermarket-pos-software
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/supermarket-pos-software.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/support
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/support.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/terms
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/terms.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.quickpos.com.ng https://downloads.quickpos.com.ng https://api.github.com https://*.googlesyndication.com https://*.doubleclick.net; frame-src https://*.googlesyndication.com https://*.doubleclick.net; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/windows-pos-software
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+/windows-pos-software.html
+  Content-Security-Policy: script-src 'self' 'unsafe-eval' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+https://quickpos-site.itssirdavid.workers.dev/*
+  X-Robots-Tag: noindex, nofollow

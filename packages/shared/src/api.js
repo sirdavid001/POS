@@ -1,4 +1,4 @@
-export const PRODUCTION_API_BASE = 'https://pos-server-six.vercel.app/api/v1';
+export const PRODUCTION_API_BASE = 'https://api.quickpos.com.ng/api/v1';
 
 export function resolveApiBase(rawValue, { development = false } = {}) {
   const fallback = development ? '/api/v1' : PRODUCTION_API_BASE;
