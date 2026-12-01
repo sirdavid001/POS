@@ -8,6 +8,7 @@ import {
   missingStoreDetails,
   storeProfileMessage,
 } from '../../shared/src/store-profile.js';
+import { prepareLogo } from '../../shared/src/logo-image.js';
 import { errorText } from './user-errors.js';
 import './store-settings-form.css';
 
@@ -51,32 +52,6 @@ export function storeSettingsFields(store, idPrefix = 'store') {
   `;
 }
 
-// Shrinks the logo to at most 240px so it stays small to store and print.
-async function resizeLogo(file) {
-  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Choose a PNG, JPG or WebP image.');
-  if (file.size > 5 * 1024 * 1024) throw new Error('Choose an image under 5 MB.');
-  const url = URL.createObjectURL(file);
-  try {
-    const image = await new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('That image could not be read.'));
-      img.src = url;
-    });
-    const scale = Math.min(1, 240 / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-    let dataUrl = canvas.toDataURL('image/webp', 0.9);
-    if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/png');
-    if (dataUrl.length > 240000) throw new Error('That logo is too detailed. Try a simpler or smaller image.');
-    return dataUrl;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 // Wires up the logo upload, checks every required field, and saves.
 export function bindStoreSettingsForm(form, { api, store, submitLabel, onSaved, onError }) {
   if (!form) return;
@@ -92,7 +67,7 @@ export function bindStoreSettingsForm(form, { api, store, submitLabel, onSaved, 
     if (!file) return;
     status.textContent = 'Preparing logo…';
     try {
-      logoUrl = await resizeLogo(file);
+      logoUrl = await prepareLogo(file);
       preview.replaceChildren(Object.assign(document.createElement('img'), { src: logoUrl, alt: 'Store logo' }));
       form.querySelector(`label[for="${input.id}"]`).textContent = 'Change logo';
       status.textContent = 'Logo ready. Save to keep it.';
