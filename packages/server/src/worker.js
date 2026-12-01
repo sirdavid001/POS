@@ -25,12 +25,20 @@ function run(env, ctx, action) {
 
 export default {
   fetch(request, env, ctx) {
+    const path = new URL(request.url).pathname;
     if (env.QUICKPOS_STAGE_ONLY === 'true') {
-      const path = new URL(request.url).pathname;
       if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) ||
           !['/api/health', '/api/v1/billing/plans'].includes(path)) {
         return new Response(null, { status: 404 });
       }
+    }
+    if (path.startsWith('/api/v1/billing/')) {
+      const headers = new Headers(request.headers);
+      // Billing uses Cloudflare's location, rather than forwarding a client-supplied geo header.
+      headers.delete('x-vercel-ip-country');
+      headers.delete('cf-ipcountry');
+      if (request.cf?.country) headers.set('cf-ipcountry', request.cf.country);
+      request = new Request(request, { headers });
     }
     return run(env, ctx, () => handler.fetch(request));
   },
