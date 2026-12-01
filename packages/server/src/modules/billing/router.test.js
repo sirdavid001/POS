@@ -362,3 +362,76 @@ describe('Flutterwave renewals, which name no plan or subscription', () => {
     expect(sqlCalls('DELETE FROM billing_webhook_events')).toHaveLength(1);
   });
 });
+
+describe('checkout for a new store', () => {
+  const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const store = {
+    id: 4, name: 'Ada Stores', logo_url: LOGO, email: 'ada@store.example', phone: '+234 803 000 0000',
+    address: 'Admiralty Way, Lekki, Lagos', currency: 'NGN', receipt_header: 'Welcome', receipt_footer: 'Thank you',
+  };
+  const plans = {
+    activation_5m: { code: 'activation_5m', name: 'Initial Activation', price_ngn: 20000, duration_months: 5, recurring: false },
+    monthly: { code: 'monthly', name: 'Monthly', price_ngn: 5000, duration_months: 1, recurring: true },
+  };
+  let subscriptionModule;
+  let axiosPost;
+
+  beforeEach(async () => {
+    subscriptionModule = await import('./subscription.js');
+    axiosPost = (await import('axios')).default.post;
+    subscriptionModule.getPlan.mockImplementation(async (code) => plans[code] || null);
+    subscriptionModule.getStoreSubscription.mockImplementation(async () => ({
+      status: 'pending_activation', can_write: false, activation_required: true, initial_payment_confirmed: false,
+    }));
+    axiosPost.mockResolvedValue({ data: { data: { authorization_url: 'https://checkout.paystack.com/qp-test' } } });
+    mockQuery.mockImplementation(async (text) => {
+      const sql = String(text);
+      if (sql.includes('SELECT * FROM stores WHERE id = $1')) return { rows: [store] };
+      if (sql.includes('COALESCE(s.email, owner.email)')) return { rows: [{ id: 4, name: store.name, email: store.email }] };
+      return { rows: [] };
+    });
+  });
+
+  async function checkout(body) {
+    const app = express();
+    app.use(express.json());
+    app.use((req, res, next) => { req.user = { id: 1, store_id: 4, role: 'admin' }; next(); });
+    app.use('/billing', billingRouter);
+    const server = await new Promise((resolve) => { const created = app.listen(0, () => resolve(created)); });
+    try {
+      const response = await fetch(`http://127.0.0.1:${server.address().port}/billing/checkout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-vercel-ip-country': 'NG' },
+        body: JSON.stringify({ legal_acknowledged: true, ...body }),
+      });
+      return { status: response.status, body: await response.json() };
+    } finally {
+      server.close();
+    }
+  }
+
+  test('can start with a monthly plan instead of the 5-month activation', async () => {
+    const response = await checkout({ provider: 'paystack', plan_code: 'monthly' });
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({ plan_code: 'monthly', currency: 'NGN', amount: 5000 });
+    const [[url, payload]] = axiosPost.mock.calls;
+    expect(url).toBe('https://api.paystack.co/transaction/initialize');
+    expect(payload).toMatchObject({ amount: 500000, currency: 'NGN', plan: 'PLN_qp_monthly' });
+  });
+
+  test('can still start with the 5-month activation', async () => {
+    const response = await checkout({ provider: 'paystack', plan_code: 'activation_5m' });
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({ plan_code: 'activation_5m', amount: 20000 });
+  });
+
+  test('the 5-month activation is only for the first payment', async () => {
+    subscriptionModule.getStoreSubscription.mockImplementation(async () => ({
+      status: 'expired', can_write: false, activation_required: false, initial_payment_confirmed: true,
+    }));
+    const response = await checkout({ provider: 'paystack', plan_code: 'activation_5m' });
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe('INITIAL_ACTIVATION_ALREADY_PAID');
+    expect(axiosPost).not.toHaveBeenCalled();
+  });
+});

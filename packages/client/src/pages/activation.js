@@ -23,7 +23,7 @@ export function renderActivationGate(resume) {
   const help = reconnect ? 'Connect to the internet and check the store’s payment status to continue.'
     : !isAdmin ? 'Ask a store admin to complete payment in the account portal. Then check your payment status here.'
       : renewal ? 'Renew in the account portal to restore access. Already paid? Check your payment status here.'
-        : 'Complete the one-time payment in the account portal to start using QuickPOS. Already paid? Check your activation status here.';
+        : 'Choose a plan and pay in the account portal to start using QuickPOS. Already paid? Check your activation status here.';
   document.title = `${title} · QuickPOS`;
   app.innerHTML = `
     <main class="install-gate pos-activation" data-pos-activation>

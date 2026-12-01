@@ -523,7 +523,7 @@ async function loadDownloads() {
     const primaryAction = primaryPlatform === 'macos'
         ? `Download for ${releaseVariantLabel(primaryPlatform, primaryRelease)}`
         : `Download for ${primaryDetail.label}`;
-    const primaryCopy = `${primaryDetail.description}. Install the complete POS application, create your store, and activate five months of access.`;
+    const primaryCopy = `${primaryDetail.description}. Install the complete POS application, create your store, and choose a plan.`;
     const alternateDownloads = (releaseGroups.get(primaryPlatform) || [])
       .filter((release) => release !== primaryRelease && release.status === 'available' && release.url)
       .map((release) => `

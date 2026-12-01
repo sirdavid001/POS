@@ -235,19 +235,20 @@ router.post('/stores/:id/manual-payment', validate(manualPaymentSchema), async (
         JSON.stringify({ recorded_by: req.user.id, note: req.body.note || null })]
     )).rows[0];
     // The provider fields are left alone so a card subscription keeps its link.
+    // A paid plan of any kind activates the store (activation_fee_paid).
     const updated = (await client.query(
       `UPDATE store_subscriptions SET
          plan_code = $2,
          status = 'active',
          current_period_start = $3,
          current_period_end = GREATEST(COALESCE(current_period_end, $4), $4),
-         activation_fee_paid = activation_fee_paid OR $5,
+         activation_fee_paid = true,
          cancel_at_period_end = false,
          last_verified_at = NOW(),
          updated_at = NOW()
        WHERE store_id = $1
        RETURNING status, current_period_end`,
-      [req.params.id, plan.code, periodStart, periodEnd, plan.code === 'activation_5m']
+      [req.params.id, plan.code, periodStart, periodEnd]
     )).rows[0];
     await client.query(
       `INSERT INTO audit_logs (store_id, entity_type, action, new_values)

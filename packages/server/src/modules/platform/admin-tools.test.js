@@ -103,11 +103,19 @@ describe('manual payments', () => {
     expect(response.status).toBe(201);
     const update = sqlCalls().find(({ sql }) => sql.includes('UPDATE store_subscriptions SET'));
     expect(update.sql).not.toMatch(/provider\s*=/);
-    expect(update.params[4]).toBe(true);
+    expect(update.sql).toContain('activation_fee_paid = true');
     const insert = sqlCalls().find(({ sql }) => sql.includes('INSERT INTO billing_transactions'));
     expect(insert.sql).toContain("'manual'");
     expect(sqlCalls().some(({ sql, params }) => sql.includes('INSERT INTO platform_audit_logs') && params[3] === 'manual_payment_recorded')).toBe(true);
     expect(mockSendBillingEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'store@example.com', key: 'manual:GTB-778812' }));
+  });
+
+  test('a new store can start on a monthly plan, which activates it', async () => {
+    const response = await call('POST', '/platform/stores/8/manual-payment', { plan_code: 'monthly', amount: 5000, currency: 'NGN', reference: 'GTB-500' });
+    expect(response.status).toBe(201);
+    const update = sqlCalls().find(({ sql }) => sql.includes('UPDATE store_subscriptions SET'));
+    expect(update.sql).toContain('activation_fee_paid = true');
+    expect(update.params[1]).toBe('monthly');
   });
 
   test('refuses a second activation fee', async () => {

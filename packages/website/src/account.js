@@ -732,7 +732,7 @@ function statusCopy(subscription) {
       ? `Your trial includes full access through ${formatDate(subscription.trial_ends_at)}.`
       : 'Your store currently has full trial access.';
   }
-  if (subscription.activation_required) return 'Complete the one-time activation to unlock downloads and full app access.';
+  if (subscription.activation_required) return 'Choose a plan and pay to unlock downloads and full app access.';
   if (subscription.cancel_at_period_end || subscription.status === 'cancelled') {
     return subscription.current_period_end
       ? `Your access continues through ${formatDate(subscription.current_period_end)}; automatic renewal is off.`
@@ -747,11 +747,15 @@ function statusCopy(subscription) {
 function billingNextAction(subscription) {
   if (!subscription) return 'Wait for the account check to finish';
   if (subscription.status === 'grandfathered') return 'No payment action required';
-  if (subscription.activation_required) return 'Complete the one-time activation';
+  if (subscription.activation_required) return 'Choose a plan to activate your store';
   if (['past_due', 'expired'].includes(subscription.status)) return 'Choose a plan and renew access';
   if (subscription.cancel_at_period_end || subscription.status === 'cancelled') return 'Choose a plan when you want to renew';
   if (subscription.status === 'trialing') return 'Activate before the trial ends';
   return 'Review renewal options when you are ready';
+}
+
+function checkoutPlanName(plan) {
+  return plan.code === 'activation_5m' ? '5-month activation' : plan.name;
 }
 
 function planCadence(plan) {
@@ -842,9 +846,14 @@ function renderTransactions(transactions = []) {
 
 const CHECKOUT_PROVIDERS = { paystack: 'Paystack', flutterwave: 'Flutterwave' };
 
+const PLAN_ORDER = ['activation_5m', 'monthly', 'quarterly', 'yearly'];
+
+// A new store can pay for any plan first: the one-time 5-month activation or a
+// monthly, quarterly or yearly plan. Renewals never offer the 5-month activation.
 function paymentChoices(plans, activation, currency) {
   return plans
-    .filter((plan) => (plan.code === 'activation_5m') === activation)
+    .filter((plan) => activation || plan.code !== 'activation_5m')
+    .sort((a, b) => PLAN_ORDER.indexOf(a.code) - PLAN_ORDER.indexOf(b.code))
     .map((plan) => {
       const amount = Number(plan.prices?.[currency]);
       const priced = Number.isFinite(amount) && amount > 0;
@@ -879,6 +888,8 @@ function renderBillingCheckout(plans, subscription, billingCurrency) {
   if (!subscription || subscription.status === 'grandfathered') return '';
 
   const single = choices.length === 1 ? choices[0] : null;
+  // At activation the 5-month activation is chosen to start with, so the price shows at once.
+  const preselected = activation ? choices.find((plan) => plan.code === 'activation_5m' && plan.providers.length) : null;
   const checkoutHeading = subscription.can_write ? 'h3' : 'h2';
   const checkoutDetails = (plan) => `data-provider-options="${plan.providers.join(' ')}" data-total="${escapeHtml(plan.price)}" data-cadence="${escapeHtml(planCadence(plan))}" data-recurring="${Boolean(plan.recurring)}"`;
   return `
@@ -896,10 +907,10 @@ function renderBillingCheckout(plans, subscription, billingCurrency) {
               <div class="billing-field">
                 <label for="account-checkout-plan">Billing plan</label>
                 <select id="account-checkout-plan" name="plan_code" required aria-describedby="account-plan-error">
-                  <option value="" selected disabled>Choose a billing plan</option>
+                  <option value="" ${preselected ? '' : 'selected'} disabled>Choose a billing plan</option>
                   ${choices.map((plan) => `
-                    <option value="${escapeHtml(plan.code)}" ${checkoutDetails(plan)} ${plan.providers.length ? '' : 'disabled'}>
-                      ${escapeHtml(plan.name)}${plan.price ? ` · ${escapeHtml(plan.price)} ${planCadence(plan)}` : ''}${plan.providers.length ? '' : ` (unavailable in ${currency})`}
+                    <option value="${escapeHtml(plan.code)}" ${checkoutDetails(plan)} ${plan.providers.length ? '' : 'disabled'} ${plan === preselected ? 'selected' : ''}>
+                      ${escapeHtml(checkoutPlanName(plan))}${plan.price ? ` · ${escapeHtml(plan.price)} ${planCadence(plan)}` : ''}${plan.providers.length ? '' : ` (unavailable in ${currency})`}
                     </option>
                   `).join('')}
                 </select>
@@ -908,7 +919,7 @@ function renderBillingCheckout(plans, subscription, billingCurrency) {
             `}
             <div class="billing-price-summary" aria-live="polite" aria-atomic="true">
               <p class="billing-total"><strong data-checkout-total>${single ? escapeHtml(single.price) : '—'}</strong> <span data-checkout-cadence>${currency}${single ? ` · ${planCadence(single)}` : ''}</span></p>
-              <p class="activation-note" data-checkout-renewal>${activation ? 'Five months of full access. Does not auto-renew.' : 'Choose a plan to see the amount and renewal schedule.'}</p>
+              <p class="activation-note" data-checkout-renewal>${(single || preselected)?.code === 'activation_5m' ? 'Five months of full access. Does not auto-renew.' : 'Choose a plan to see the amount and renewal schedule.'}</p>
             </div>
             <fieldset class="billing-provider-fieldset" aria-describedby="account-provider-error">
               <legend>Payment provider</legend>
@@ -980,7 +991,7 @@ function renderActivationGate(checkout, flash, renewal = false, { store = null, 
           <div class="page-intro">
             <h1 id="activation-gate-title" tabindex="-1">${renewal ? 'Renew your store access' : 'Activate your store'}</h1>
             <p>${needsDetails ? 'First, add your store details. Then choose how to pay.'
-              : renewal ? 'Your paid term has ended. Choose a plan to restore access.' : 'A one-time payment unlocks your first five months of QuickPOS.'}</p>
+              : renewal ? 'Your paid term has ended. Choose a plan to restore access.' : 'Start with the 5-month activation or a monthly, quarterly or yearly plan.'}</p>
           </div>
         </header>
         ${renewal ? '' : activationSteps(needsDetails ? 2 : 3)}
@@ -1114,7 +1125,7 @@ function renderPortal({ overview, plans, transactions, staff = [], billingCurren
               <button class="account-overview-card" type="button" data-account-open-section="downloads">
                 <span class="section-kicker">QuickPOS apps</span>
                 <h3>Downloads</h3>
-                <p>${unlocked ? 'Your verified device downloads are available.' : 'Downloads unlock after your activation payment is confirmed.'}</p>
+                <p>${unlocked ? 'Your verified device downloads are available.' : 'Downloads unlock after your first payment is confirmed.'}</p>
                 <strong>${unlocked ? 'Choose a download' : 'View download status'}</strong>
               </button>
             </div>
@@ -1257,7 +1268,7 @@ function renderPortal({ overview, plans, transactions, staff = [], billingCurren
               <div>
                 <span class="section-kicker">Billing</span>
                 <h2 tabindex="-1">${activation ? 'Activate your store' : 'Manage subscription'}</h2>
-                <p>${activation ? 'Pay once to unlock five months of QuickPOS and download the app. No automatic renewal.' : 'Review your access, billing plans, and confirmed payments.'}</p>
+                <p>${activation ? 'Choose a plan to unlock QuickPOS and download the app.' : 'Review your access, billing plans, and confirmed payments.'}</p>
               </div>
               <span class="account-badge ${unlocked ? 'success' : 'warning'}">${escapeHtml(subscriptionStatusLabel(subscription))}</span>
             </div>

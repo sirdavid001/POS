@@ -477,6 +477,8 @@ export async function activateVerifiedPayment(provider, verified) {
       ]
     );
 
+    // activation_fee_paid marks a store activated by a real payment. A new
+    // store may start with any plan, so every confirmed payment sets it.
     await client.query(
       `UPDATE store_subscriptions SET
          plan_code = $1,
@@ -488,11 +490,11 @@ export async function activateVerifiedPayment(provider, verified) {
          provider_subscription_id = COALESCE($6, provider_subscription_id),
          provider_email_token = COALESCE($7, provider_email_token),
          cancel_at_period_end = false,
-         activation_fee_paid = activation_fee_paid OR $8,
+         activation_fee_paid = true,
          last_verified_at = NOW(),
-         metadata = metadata || $9::jsonb,
+         metadata = metadata || $8::jsonb,
          updated_at = NOW()
-       WHERE store_id = $10`,
+       WHERE store_id = $9`,
       [
         plan.code,
         provider,
@@ -501,7 +503,6 @@ export async function activateVerifiedPayment(provider, verified) {
         verified.providerCustomerId || null,
         verified.providerSubscriptionId || null,
         verified.providerEmailToken || null,
-        plan.code === 'activation_5m',
         JSON.stringify({ last_payment_reference: verified.reference }),
         transaction.store_id,
       ]
@@ -920,13 +921,10 @@ router.post('/checkout', authorize('admin'), async (req, res, next) => {
         code: 'PAYMENT_PROVIDER_UNAVAILABLE',
       });
     }
+    // A new store can start with any plan: the one-time 5-month activation or a
+    // monthly, quarterly or yearly plan. The 5-month activation is only for a
+    // store's first payment.
     const activationEligible = await initialActivationEligible(req.user.store_id, subscription);
-    if (subscription.activation_required && planCode !== 'activation_5m') {
-      return res.status(403).json({
-        error: 'Complete the required initial activation before choosing a renewal plan',
-        code: 'INITIAL_ACTIVATION_REQUIRED',
-      });
-    }
     if (planCode === 'activation_5m' && !activationEligible) {
       return res.status(403).json({
         error: 'Initial activation has already been completed for this store',

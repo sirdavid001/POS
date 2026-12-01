@@ -83,7 +83,7 @@ async function runSubscriptionReminders(req, res, next) {
           key: `${row.trial_ends_at}:${days}`,
           subject: `Your existing QuickPOS trial ends in ${days} day${days === 1 ? '' : 's'}`,
           heading: 'Your existing trial is nearly complete',
-          body: `Complete the ₦20,000 initial activation before ${new Date(row.trial_ends_at).toLocaleDateString('en-NG')} to unlock the next five months without interruption.`,
+          body: `Choose a plan before ${new Date(row.trial_ends_at).toLocaleDateString('en-NG')} to keep full access: the ₦20,000 activation for five months, or a monthly, quarterly or yearly plan.`,
         };
       } else {
         const days = Math.max(1, Math.ceil((new Date(row.current_period_end) - Date.now()) / 86400000));
