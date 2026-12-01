@@ -230,7 +230,7 @@ app.post('/api/v1/auth/register', (req, res) => {
   if (termsAccepted !== true || privacyAcknowledged !== true) {
     return res.status(400).json({ error: 'Accept the Terms of Service and acknowledge the Privacy Policy' });
   }
-  if (users.find(u => u.email === email)) return res.status(409).json({ error: 'Email already registered' });
+  if (users.find(u => u.email === email)) return res.status(409).json({ error: 'An account with this email already exists. Sign in instead, or reset your password if you have forgotten it.', code: 'EMAIL_IN_USE' });
   const newUser = { id: users.length + 1, store_id: 1, role_id: 1, email, password, name, role: 'admin', is_active: true, created_at: new Date().toISOString() };
   users.push(newUser);
   store.name = storeName || store.name;

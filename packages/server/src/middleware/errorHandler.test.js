@@ -12,6 +12,17 @@ vi.doMock('../config/logger.js', () => ({
 
 const { errorHandler, maskDirectErrorResponses, notFound } = await import('./errorHandler.js');
 const { default: clientErrorsRouter } = await import('../modules/client-errors/router.js');
+const { validate } = await import('./validate.js');
+const { z } = await import('zod');
+
+const signupSchema = z.object({
+  body: z.object({
+    email: z.string().email('Enter a valid email address'),
+    password: z.string().min(8),
+    store_name: z.string().trim().min(1),
+    tax_rate: z.number().max(100).optional(),
+  }),
+});
 
 async function request(throwError, { method = 'GET', path = '/boom?token=secret', body } = {}) {
   const app = express();
@@ -20,8 +31,12 @@ async function request(throwError, { method = 'GET', path = '/boom?token=secret'
   app.use((req, res, next) => { req.user = { id: 7, store_id: 4 }; next(); });
   app.use('/api/v1/client-errors', clientErrorsRouter);
   app.get('/locked', (_req, res) => res.status(402).json({
-    error: 'Internal activation details', code: 'SUBSCRIPTION_EXPIRED', subscription: { can_write: false },
+    error: 'Your QuickPOS subscription has ended. Renew to keep selling.', code: 'SUBSCRIPTION_EXPIRED', subscription: { can_write: false },
   }));
+  app.get('/taken', (_req, res) => res.status(409).json({ error: 'Email already registered' }));
+  app.get('/leaky', (_req, res) => res.status(400).json({ error: 'duplicate key value violates unique constraint "users_email_key"' }));
+  app.get('/broken', (_req, res) => res.status(500).json({ error: 'Payment summary unavailable' }));
+  app.post('/signup', validate(signupSchema), (_req, res) => res.json({ ok: true }));
   app.all('/boom', () => { throw throwError(); });
   app.use(notFound);
   app.use(errorHandler);
@@ -86,12 +101,40 @@ describe('error messages people see', () => {
     expect(logged[0].meta.error).toBe('internal detail');
   });
 
-  test('direct failures receive a reference while keeping the subscription controls', async () => {
+  test('a direct failure written for people is shown with its ID and keeps its controls', async () => {
     const response = await request(() => null, { path: '/locked' });
     expect(response.body).toMatchObject({ code: 'SUBSCRIPTION_EXPIRED', subscription: { can_write: false } });
-    expect(response.body.error).toContain(response.header);
-    expect(response.body.error).not.toContain('Internal activation');
-    expect(logged[0].meta).toMatchObject({ errorId: response.header, error: 'Internal activation details' });
+    expect(response.body.error).toBe(`Your QuickPOS subscription has ended. Renew to keep selling. Error ID: ${response.header}`);
+    expect(logged[0].meta).toMatchObject({ errorId: response.header, status: 402 });
+
+    const taken = await request(() => null, { path: '/taken' });
+    expect(taken.status).toBe(409);
+    expect(taken.body.error).toBe(`Email already registered. Error ID: ${taken.body.error_id}`);
+  });
+
+  test('a direct failure that reads like internals, or any server failure, stays generic', async () => {
+    const leaky = await request(() => null, { path: '/leaky' });
+    expect(leaky.body.error).toBe(`This request could not be completed. Please check it and try again. Error ID: ${leaky.body.error_id}`);
+    expect(logged.at(-1).meta.error).toContain('users_email_key');
+
+    const broken = await request(() => null, { path: '/broken' });
+    expect(broken.status).toBe(500);
+    expect(broken.body.error).toBe(`Something went wrong on our side. Please try again. Error ID: ${broken.body.error_id}`);
+  });
+
+  test('a form problem names the field to fix', async () => {
+    const send = (body) => request(() => null, { method: 'POST', path: '/signup', body: JSON.stringify(body) });
+    const valid = { email: 'ada@example.com', password: 'long enough', store_name: 'Ada Stores' };
+
+    const badEmail = await send({ ...valid, email: 'ada' });
+    expect(badEmail.status).toBe(400);
+    expect(badEmail.body.error).toBe(`Enter a valid email address. Error ID: ${badEmail.body.error_id}`);
+    expect(badEmail.body).not.toHaveProperty('details');
+
+    expect((await send({ ...valid, password: 'short' })).body.error).toMatch(/^Password must be at least 8 characters\. Error ID: E-/);
+    expect((await send({ ...valid, store_name: undefined })).body.error).toMatch(/^Enter the store name\. Error ID: E-/);
+    expect((await send({ ...valid, store_name: ' ' })).body.error).toMatch(/^Enter the store name\. Error ID: E-/);
+    expect((await send({ ...valid, tax_rate: 150 })).body.error).toMatch(/^Tax rate must be at most 100\. Error ID: E-/);
   });
 
   test('known database and request problems get a clear generic message', async () => {

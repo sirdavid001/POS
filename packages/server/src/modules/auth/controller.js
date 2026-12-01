@@ -38,7 +38,7 @@ export const register = async (req, res, next) => {
     const existing = await client.query('SELECT id FROM users WHERE LOWER(email) = LOWER($1)', [email]);
     if (existing.rows.length > 0) {
       await client.query('ROLLBACK');
-      return res.status(409).json({ error: 'Email already registered' });
+      return res.status(409).json({ error: 'An account with this email already exists. Sign in instead, or reset your password if you have forgotten it.', code: 'EMAIL_IN_USE' });
     }
 
     const passwordHash = await bcrypt.hash(password, 12);

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import axios from 'axios';
 import crypto from 'crypto';
 import { authenticate, authorize } from '../../middleware/auth.js';
+import { validationMessage } from '../../middleware/validate.js';
 import { getClient, query } from '../../config/database.js';
 import config from '../../config/index.js';
 import logger from '../../config/logger.js';
@@ -824,7 +825,7 @@ router.post('/confirm', authorize('admin'), async (req, res, next) => {
     const parsed = paymentConfirmationSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({
-        error: parsed.error.issues[0]?.message || 'Provide a valid payment reference',
+        error: parsed.error.issues[0] ? validationMessage(parsed.error.issues[0]) : 'Provide a valid payment reference',
       });
     }
 
@@ -885,7 +886,7 @@ router.post('/checkout', authorize('admin'), async (req, res, next) => {
     const parsed = checkoutSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({
-        error: parsed.error.issues[0]?.message || 'Choose a valid provider and plan',
+        error: parsed.error.issues[0] ? validationMessage(parsed.error.issues[0]) : 'Choose a valid provider and plan',
       });
     }
 

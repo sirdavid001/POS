@@ -3,7 +3,35 @@ import { createErrorId, redactErrorDetails, requestPath } from '../utils/errors.
 
 const SERVER_PROBLEM = 'Something went wrong on our side. Please try again.';
 const REQUEST_PROBLEM = 'This request could not be completed. Please check it and try again.';
+const RATE_LIMITED = 'Too many attempts. Please wait and try again.';
 
+// Text that reads like code, a database or a network library rather than a
+// sentence written for people.
+const TECHNICAL_TEXT = new RegExp([
+  String.raw`\bselect\b.+\bfrom\b`, String.raw`\binsert into\b`, String.raw`\bupdate\s+\w+\s+set\b`, String.raw`\bdelete from\b`,
+  String.raw`\b(?:relation|column|constraint|table) "`, String.raw`\bviolates\b`, String.raw`\bduplicate key\b`,
+  String.raw`\bsyntax error\b`, String.raw`\bsql\b`, String.raw`\bpostgres`, String.raw`\bE(?:CONN\w+|TIMEDOUT|NOTFOUND|AI_AGAIN)\b`,
+  String.raw`\b(?:Type|Reference|Range|Syntax)Error\b`, String.raw`\bundefined\b`, String.raw`\bnull\b`, String.raw`\bNaN\b`,
+  String.raw`\bjwt\b`, String.raw`\bbearer\b`, String.raw`\bsk_(?:live|test)`, String.raw`\bstatus code \d{3}\b`,
+  String.raw`https?://`, String.raw`\.[cm]?[jt]s:\d+`, String.raw`[{}<>\x60\r\n\t]`,
+].join('|'), 'i');
+
+function sentence(text) {
+  return /[.!?)]$/.test(text) ? text : `${text}.`;
+}
+
+// A message a route wrote for people, or null when it could carry internals.
+function messageForPeople(value) {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  if (!text || text.length > 300 || TECHNICAL_TEXT.test(text)) return null;
+  return sentence(text);
+}
+
+// Routes answer failures directly with res.status(...).json(...). Every one
+// gets an error ID and is logged in full. A 4xx message written for people
+// (a wrong password, an email already in use, missing store details) is shown
+// with the ID; server failures and anything technical show a generic message.
 export function maskDirectErrorResponses(req, res, next) {
   const send = res.json.bind(res);
   res.json = (body) => {
@@ -18,8 +46,9 @@ export function maskDirectErrorResponses(req, res, next) {
       details: redactErrorDetails(JSON.stringify(details ?? errors)),
     });
     res.set('X-Error-Id', errorId);
-    const description = status === 429 ? 'Too many attempts. Please wait and try again.'
-      : status >= 500 ? SERVER_PROBLEM : REQUEST_PROBLEM;
+    const description = status === 429 ? RATE_LIMITED
+      : status >= 500 ? SERVER_PROBLEM
+        : messageForPeople(error ?? message) || REQUEST_PROBLEM;
     return send({ ...fields, error: `${description} Error ID: ${errorId}`, error_id: errorId });
   };
   next();

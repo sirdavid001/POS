@@ -119,7 +119,7 @@ router.patch('/profile', validate(profileSchema), async (req, res, next) => {
         [email, req.user.id]
       );
       if (existing.rows.length > 0) {
-        return res.status(409).json({ error: 'Email already registered' });
+        return res.status(409).json({ error: 'Another account already uses this email.', code: 'EMAIL_IN_USE' });
       }
     }
 
