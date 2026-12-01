@@ -2,14 +2,15 @@ name = "quickpos-api"
 main = "src/worker.js"
 compatibility_date = "2026-06-16"
 compatibility_flags = ["nodejs_compat", "enable_nodejs_http_server_modules"]
-workers_dev = true
+workers_dev = false
 preview_urls = false
+routes = [{ pattern = "api.quickpos.com.ng", custom_domain = true }]
 
 [vars]
 QUICKPOS_RUNTIME = "cloudflare"
 NODE_ENV = "production"
-QUICKPOS_SCHEDULED_JOBS_ENABLED = "false"
-QUICKPOS_STAGE_ONLY = "true"
+QUICKPOS_SCHEDULED_JOBS_ENABLED = "true"
+QUICKPOS_STAGE_ONLY = "false"
 CORS_ORIGIN = "https://quickpos.com.ng,https://www.quickpos.com.ng,https://app.quickpos.com.ng,https://admin.quickpos.com.ng,http://localhost,https://localhost,capacitor://localhost,ionic://localhost,null"
 
 [observability]

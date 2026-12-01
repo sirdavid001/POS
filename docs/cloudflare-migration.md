@@ -16,7 +16,7 @@
 - Bind the same production Postgres database. Use a TLS `DATABASE_URL` secret or a Hyperdrive binding named `HYPERDRIVE` with query caching disabled. Preserve the production `JWT_SECRET`; it also protects existing cashier checkout codes.
 - Set the Paystack and Flutterwave keys, plan IDs, currency settings, Flutterwave webhook signing secret, Resend sending key, email sender settings, and a private `CRON_SECRET` on the API Worker. Enter credential values through Worker secrets.
 - Provision `quickpos-activation-reminders` and its dead-letter queue. Set the production queue retention above 24 hours so the 24-hour delay leaves time for retries.
-- Deploy the Workers to their staging URLs in the table's configs. Keep `QUICKPOS_STAGE_ONLY` true while checking database health and the billing catalog, and keep `QUICKPOS_SCHEDULED_JOBS_ENABLED` false while the Vercel scheduler is running.
+- Deploy the Workers to their staging URLs in the table's configs. Set `QUICKPOS_STAGE_ONLY=true` for a staging deployment that needs database and billing catalog checks only. Set `QUICKPOS_SCHEDULED_JOBS_ENABLED=false` for staging or while another deployment runs the same jobs.
 
 ## Cut over
 

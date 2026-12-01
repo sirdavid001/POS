@@ -58,8 +58,12 @@ export default {
           continue;
         }
         try {
-          await sendActivationReminder(storeId);
-          message.ack();
+          const result = await sendActivationReminder(storeId);
+          if (result?.reason === 'email_not_configured') {
+            message.retry({ delaySeconds: 3600 });
+          } else {
+            message.ack();
+          }
         } catch (error) {
           logger.warn('Activation reminder will retry', { storeId, error: error.message });
           message.retry({ delaySeconds: Math.min(300, 30 * (2 ** message.attempts)) });
