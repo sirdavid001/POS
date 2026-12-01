@@ -163,3 +163,6 @@
 
 https://quickpos-site.itssirdavid.workers.dev/*
   X-Robots-Tag: noindex, nofollow
+
+https://portal.quickpos.com.ng/*
+  X-Robots-Tag: noindex, nofollow
