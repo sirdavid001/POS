@@ -2,7 +2,6 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { ipKeyGenerator } from 'express-rate-limit';
 
 export const runsOnCloudflare = process.env.QUICKPOS_RUNTIME === 'cloudflare';
-export const runsOnVercel = process.env.VERCEL === '1';
 
 const context = new AsyncLocalStorage();
 

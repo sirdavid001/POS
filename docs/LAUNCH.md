@@ -2,39 +2,24 @@
 
 The repository is ready for a website, subscription backend, and R2 release
 channel. The remaining steps require account credentials and signing keys and
-must be completed by an operator with access to Vercel, Cloudflare, Paystack,
+must be completed by an operator with access to Cloudflare, Paystack,
 Flutterwave, Resend, and the GitHub repository.
 
 Build and release with Node.js 24 and npm 11, matching `.nvmrc` and CI.
 
 ## 1. Deploy the website
 
-Create a Vercel project with `packages/website` as its root directory. Use the
-Vite preset, `npm run build` as the build command, and `dist` as the output
-directory.
+Build the website and deploy the apex and redirect Workers from the repository root:
 
-Set:
-
-```text
-VITE_RELEASE_MANIFEST_URL=https://downloads.quickpos.com.ng/latest.json
+```bash
+npm run website:build
+npx wrangler deploy --config packages/website/wrangler.toml
+npx wrangler deploy --config packages/website/wrangler.www.toml
 ```
 
-Add these GitHub Actions secrets to enable
-`.github/workflows/deploy-website.yml`:
-
-```text
-VERCEL_TOKEN
-VERCEL_ORG_ID
-VERCEL_WEBSITE_PROJECT_ID
-```
-
-Attach both `quickpos.com.ng` and `www.quickpos.com.ng` to the website
-project. In Cloudflare DNS, add the exact A/CNAME targets displayed by Vercel
-for those domains. Keep the records DNS-only while Vercel verifies and issues
-HTTPS certificates. Redirect `www` to the apex domain in Vercel.
-
-Vercel domain guide:
-https://vercel.com/docs/domains/working-with-domains/add-a-domain
+The custom domains in the Worker configs serve `quickpos.com.ng` and redirect
+`www.quickpos.com.ng` to it. See the [Cloudflare runbook](cloudflare-migration.md)
+for the other Workers and the production verification steps.
 
 ## 2. Create the download service
 
@@ -98,11 +83,14 @@ Set the production server environment variables from `.env.example`, including
 the provider plan codes/IDs. Paystack merchants must have USD payments enabled
 on their account before the USD plans can be created or charged.
 
-Register these webhook URLs:
+Configure the QuickPOS destinations below. If the merchant account serves
+multiple projects, preserve delivery to all existing consumers through the
+shared webhook router; do not replace its account-level URL with a QuickPOS-only
+handler.
 
 ```text
-https://<api-domain>/api/v1/billing/webhooks/paystack
-https://<api-domain>/api/v1/billing/webhooks/flutterwave
+https://api.quickpos.com.ng/api/v1/billing/webhooks/paystack
+https://api.quickpos.com.ng/api/v1/billing/webhooks/flutterwave
 ```
 
 Use the same Flutterwave secret hash in
@@ -132,9 +120,9 @@ Configure a real mailbox or Cloudflare Email Routing destination for
 `support@quickpos.com.ng`; Resend sending-domain verification does not create
 an inbox.
 
-Set `CRON_SECRET` on the server. Vercel invokes
-`/api/v1/jobs/subscription-reminders` daily at 08:00 UTC for renewal and
-expiry messages.
+Set `CRON_SECRET` on the API Worker. Its scheduled trigger runs the renewal
+and expiry jobs daily at 08:00 UTC. The bound Cloudflare Queue delivers
+registration reminders after 24 hours for stores that still need activation.
 
 Resend domain guide:
 https://resend.com/docs/dashboard/domains/introduction

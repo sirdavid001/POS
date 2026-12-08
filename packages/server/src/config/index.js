@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-import { runsOnCloudflare, runsOnVercel } from './runtime.js';
+import { runsOnCloudflare } from './runtime.js';
 import {
   QUICKPOS_RELEASE_MANIFEST_URL,
   QUICKPOS_WEB_APP_URL,
@@ -13,8 +13,8 @@ import {
   parseCurrencyPlanIds,
   parseCurrencyPrices,
 } from '../modules/billing/currency.js';
-// Load .env for local development; Vercel injects env vars directly
-if (!runsOnCloudflare && !runsOnVercel) {
+// Workers inject runtime bindings; the local server loads its .env file.
+if (!runsOnCloudflare) {
   dotenv.config({ path: '../../.env' });
 }
 
@@ -54,7 +54,6 @@ function buildDatabaseConfig() {
     const url = new URL(`postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${database}`);
     const needsSsl =
       host.includes('neon.tech') ||
-      host.includes('vercel-storage.com') ||
       process.env.NODE_ENV === 'production';
 
     if (needsSsl) {
@@ -129,7 +128,7 @@ const corsOrigins = parseOrigins(
     ? ''
     : 'http://localhost:5173,http://localhost,https://localhost,capacitor://localhost,null')
 );
-if (runsOnCloudflare || runsOnVercel) corsOrigins.push(QUICKPOS_WEB_APP_URL);
+if (runsOnCloudflare) corsOrigins.push(QUICKPOS_WEB_APP_URL);
 
 const config = {
   port: process.env.PORT || 3001,

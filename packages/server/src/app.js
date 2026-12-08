@@ -32,15 +32,12 @@ import syncRouter from './modules/sync/router.js';
 import platformRouter from './modules/platform/router.js';
 import clientErrorsRouter from './modules/client-errors/router.js';
 import { databaseSource, query } from './config/database.js';
-import { runsOnCloudflare, runsOnVercel, workerRateLimit } from './config/runtime.js';
+import { runsOnCloudflare, workerRateLimit } from './config/runtime.js';
 
 const app = express();
-const server = runsOnCloudflare || runsOnVercel ? null : createServer(app);
+const server = runsOnCloudflare ? null : createServer(app);
 
 // ---- Middleware ----
-if (runsOnVercel) {
-  app.set('trust proxy', 1);
-}
 app.use(helmet());
 app.use(maskDirectErrorResponses);
 const corsOptions = {

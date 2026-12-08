@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import config from '../../config/index.js';
+import { workerRuntime } from '../../config/runtime.js';
 import logger from '../../config/logger.js';
 import { getClient, query } from '../../config/database.js';
 import { validate } from '../../middleware/validate.js';
@@ -555,8 +556,8 @@ router.get('/system', async (req, res, next) => {
         flutterwave: Boolean(config.flutterwave.secretKey),
       },
       scheduled_jobs: { configured: Boolean(config.billing.cronSecret) },
-      version: process.env.VERCEL_GIT_COMMIT_SHA ? process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7) : null,
-      environment: process.env.VERCEL_ENV || process.env.NODE_ENV || 'development',
+      version: workerRuntime()?.env.WORKER_VERSION?.id?.slice(0, 8) || null,
+      environment: config.nodeEnv,
       plans: plans.rows,
       server_time: new Date().toISOString(),
     });

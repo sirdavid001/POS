@@ -784,13 +784,10 @@ registerMockSupport(app, auth);
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
 // ===== Start (local dev) =====
-if (process.env.VERCEL !== '1') {
-  server.listen(PORT, () => {
-    console.log(`\n  ⚡ QuickPOS Mock Server running on http://localhost:${PORT}`);
-    console.log(`  📦 ${products.length} products loaded`);
-    console.log('  Create an owner account in the app, or set private SEED_ADMIN_* values.\\n');
-  });
-}
+server.listen(PORT, () => {
+  console.log(`\n  ⚡ QuickPOS Mock Server running on http://localhost:${PORT}`);
+  console.log(`  📦 ${products.length} products loaded`);
+  console.log('  Create an owner account in the app, or set private SEED_ADMIN_* values.\\n');
+});
 
-// Export for Vercel serverless
 export default app;

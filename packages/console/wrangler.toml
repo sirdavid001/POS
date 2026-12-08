@@ -1,9 +1,12 @@
 name = "quickpos-console"
+main = "src/worker.js"
 compatibility_date = "2026-11-30"
 workers_dev = false
 preview_urls = false
-routes = [{ pattern = "admin.quickpos.com.ng", custom_domain = true }]
+routes = [{ pattern = "control-023b45079b362dca71dc3939.quickpos.com.ng", custom_domain = true }]
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
 not_found_handling = "single-page-application"

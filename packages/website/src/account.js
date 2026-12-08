@@ -1,4 +1,3 @@
-import { track } from '@vercel/analytics';
 import { renderReleaseDownloads } from './downloads.js';
 import {
   clearStoredSiteSession,
@@ -1645,9 +1644,7 @@ async function loadDownloads() {
   if (!target) return;
   try {
     const manifest = await siteApi.get('/downloads/manifest');
-    renderReleaseDownloads(target, manifest, {
-      onDownloadClick: (data) => track('account_download_clicked', data),
-    });
+    renderReleaseDownloads(target, manifest);
   } catch (error) {
     target.innerHTML = `
       <div class="release-error">

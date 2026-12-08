@@ -59,7 +59,7 @@ function releaseVariantLabel(platform, release) {
   return release.file_type || release.architecture || 'Download';
 }
 
-export function renderReleaseDownloads(target, manifest, { onDownloadClick } = {}) {
+export function renderReleaseDownloads(target, manifest) {
   const detected = detectPlatform();
   const platforms = ['windows', 'android', 'macos', 'linux'];
 
@@ -229,12 +229,4 @@ export function renderReleaseDownloads(target, manifest, { onDownloadClick } = {
     </div>
   `;
 
-  target.querySelectorAll('.download-link').forEach((link) => {
-    link.addEventListener('click', () => {
-      onDownloadClick?.({
-        platform: link.dataset.platform,
-        version: link.dataset.version,
-      });
-    });
-  });
 }

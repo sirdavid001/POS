@@ -35,11 +35,9 @@ function normalizedCountry(value) {
 }
 
 function billingLocationForRequest(req, hints = {}) {
-  const edgeCountry =
-    normalizedCountry(req.get('x-vercel-ip-country')) ||
-    normalizedCountry(req.get('cf-ipcountry'));
+  const edgeCountry = normalizedCountry(req.get('cf-ipcountry'));
   return {
-    // Vercel/Cloudflare geo headers take precedence over browser-supplied hints.
+    // The Worker replaces the incoming header with trusted Cloudflare geolocation.
     country: edgeCountry || normalizedCountry(hints.country),
     timeZone: String(hints.timeZone || '').trim().slice(0, 120),
     locale: String(hints.locale || req.get('accept-language') || '').trim().slice(0, 160),

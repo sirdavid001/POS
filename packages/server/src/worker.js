@@ -35,7 +35,6 @@ export default {
     if (path.startsWith('/api/v1/billing/')) {
       const headers = new Headers(request.headers);
       // Billing uses Cloudflare's location, rather than forwarding a client-supplied geo header.
-      headers.delete('x-vercel-ip-country');
       headers.delete('cf-ipcountry');
       if (request.cf?.country) headers.set('cf-ipcountry', request.cf.country);
       request = new Request(request, { headers });

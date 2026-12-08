@@ -1,5 +1,4 @@
 import './styles.css';
-import { inject, track } from '@vercel/analytics';
 import { QUICKPOS_RELEASE_MANIFEST_URL } from '../../shared/src/urls.js';
 import { resolveApiBase } from '../../shared/src/api.js';
 import { clearStoredSiteSession, readSiteSession, SITE_SESSION_EVENT } from './session.js';
@@ -7,8 +6,6 @@ import { watchUncaughtErrors } from './user-errors.js';
 
 // Crashes nobody caught still reach the server logs.
 watchUncaughtErrors();
-
-inject();
 
 const page = document.body.dataset.page || 'home';
 const navigation = [
@@ -34,8 +31,9 @@ const API_BASE = resolveApiBase(import.meta.env.VITE_API_URL, {
   development: import.meta.env.DEV,
 });
 
-const rawAdsenseClient = String(import.meta.env.VITE_ADSENSE_CLIENT || '').trim();
-const rawAdsenseContentSlot = String(import.meta.env.VITE_ADSENSE_CONTENT_SLOT || '').trim();
+// Public identifiers for QuickPOS's responsive guide unit. The publisher also appears in ads.txt.
+const rawAdsenseClient = (import.meta.env.VITE_ADSENSE_CLIENT ?? (import.meta.env.PROD ? 'ca-pub-9988420021358515' : '')).trim();
+const rawAdsenseContentSlot = (import.meta.env.VITE_ADSENSE_CONTENT_SLOT ?? (import.meta.env.PROD ? '5300748855' : '')).trim();
 const ADSENSE_CLIENT = /^ca-pub-\d+$/.test(rawAdsenseClient) ? rawAdsenseClient : '';
 const ADSENSE_CONTENT_SLOT = /^\d+$/.test(rawAdsenseContentSlot) ? rawAdsenseContentSlot : '';
 // Pages for signing in, paying, deleting an account or chatting with support
@@ -581,14 +579,6 @@ async function loadDownloads() {
       </div>
     `;
 
-    target.querySelectorAll('.download-link').forEach((link) => {
-      link.addEventListener('click', () => {
-        track('download_clicked', {
-          platform: link.dataset.platform,
-          version: link.dataset.version,
-        });
-      });
-    });
   } catch {
     target.innerHTML = `
       <div class="release-error">

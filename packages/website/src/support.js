@@ -1,4 +1,3 @@
-import { track } from '@vercel/analytics';
 import { resolveApiBase } from '../../shared/src/api.js';
 import { errorText } from './user-errors.js';
 
@@ -115,11 +114,6 @@ form?.addEventListener('submit', async (event) => {
     }
     setAlert(result.message || 'Support request sent. QuickPOS support will reply by email.', 'success');
     form.reset();
-    track('support_form_submitted', {
-      category: payload.category,
-      priority: payload.priority,
-      platform: payload.platform,
-    });
   } catch (error) {
     setAlert(`${errorText(error, 'Could not send support request')} You can still send it by email.`, 'error', `
       <a href="${buildMailto(payload)}">Open email draft</a>
@@ -221,7 +215,6 @@ function answerChat(message, forcedTopic = null) {
   const topic = botTopics[topicKey] || botTopics.technical;
   if (message) addChatMessage('user', message);
   addChatMessage('bot', topic.answer, topicKey);
-  track('support_chat_answered', { topic: topicKey });
 }
 
 document.querySelector('[data-chat-form]')?.addEventListener('submit', (event) => {

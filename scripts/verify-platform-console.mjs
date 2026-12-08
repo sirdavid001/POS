@@ -5,8 +5,12 @@ import { join } from 'node:path';
 import jwt from 'jsonwebtoken';
 import config from '../packages/server/src/config/index.js';
 import { query } from '../packages/server/src/config/database.js';
+import { isQuickposUrl } from '../packages/shared/src/urls.js';
 
-const consoleUrl = process.argv[2] || 'https://m7q4-v2k9-r8p3.vercel.app';
+const consoleUrl = process.argv[2];
+if (!isQuickposUrl(consoleUrl, { allowLocal: true })) {
+  throw new Error('Pass the HTTPS QuickPOS console URL or a local test URL.');
+}
 const chromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const debuggingPort = 9337;
 const screenshotPath = join(tmpdir(), 'qp-control-phone.png');

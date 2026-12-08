@@ -1,30 +1,25 @@
 import { describe, expect, test, vi } from 'vitest';
 import { buildActivationReminder } from './activation-reminder.js';
+import { withWorkerRuntime } from '../../config/runtime.js';
 import {
   ACTIVATION_REMINDER_DELAY_SECONDS,
-  ACTIVATION_REMINDER_RETENTION_SECONDS,
-  ACTIVATION_REMINDER_TOPIC,
   scheduleActivationReminder,
 } from './activation-reminder-queue.js';
 
 describe('activation reminder queue', () => {
-  test('queues a delayed, idempotent 24-hour reminder', async () => {
-    const sendFn = vi.fn().mockResolvedValue({ messageId: 'message-1' });
-    await scheduleActivationReminder(42, { sendFn });
+  test('queues a 24-hour reminder and supports immediate backfills', async () => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    await withWorkerRuntime({ ACTIVATION_REMINDERS: { send } }, {}, async () => {
+      await scheduleActivationReminder(42);
+      await scheduleActivationReminder(17, { delaySeconds: 0 });
+    });
 
-    expect(sendFn).toHaveBeenCalledWith(
-      ACTIVATION_REMINDER_TOPIC,
-      { storeId: 42 },
-      {
-        delaySeconds: ACTIVATION_REMINDER_DELAY_SECONDS,
-        retentionSeconds: ACTIVATION_REMINDER_RETENTION_SECONDS,
-        idempotencyKey: 'activation-reminder-42',
-      }
-    );
     expect(ACTIVATION_REMINDER_DELAY_SECONDS).toBe(86400);
-    expect(ACTIVATION_REMINDER_RETENTION_SECONDS).toBeGreaterThan(
-      ACTIVATION_REMINDER_DELAY_SECONDS
-    );
+    expect(send.mock.calls).toEqual([[{ storeId: 42 }, { delaySeconds: 86400 }], [{ storeId: 17 }, { delaySeconds: 0 }]]);
+  });
+
+  test('reports an unavailable queue instead of accepting a reminder', async () => {
+    await expect(scheduleActivationReminder(42)).rejects.toThrow('queue is missing');
   });
 
   test('builds a professional activation email without support BCC content', () => {

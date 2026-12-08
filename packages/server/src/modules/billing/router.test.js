@@ -392,7 +392,7 @@ describe('checkout for a new store', () => {
     });
   });
 
-  async function checkout(body) {
+  async function checkout(body, country = 'NG') {
     const app = express();
     app.use(express.json());
     app.use((req, res, next) => { req.user = { id: 1, store_id: 4, role: 'admin' }; next(); });
@@ -401,7 +401,7 @@ describe('checkout for a new store', () => {
     try {
       const response = await fetch(`http://127.0.0.1:${server.address().port}/billing/checkout`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-vercel-ip-country': 'NG' },
+        headers: { 'Content-Type': 'application/json', 'cf-ipcountry': country },
         body: JSON.stringify({ legal_acknowledged: true, ...body }),
       });
       return { status: response.status, body: await response.json() };
@@ -423,6 +423,25 @@ describe('checkout for a new store', () => {
     const response = await checkout({ provider: 'paystack', plan_code: 'activation_5m' });
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({ plan_code: 'activation_5m', amount: 20000 });
+  });
+
+  test('uses USD and the USD plan when the Cloudflare country is outside Nigeria', async () => {
+    const previous = config.billingCurrencies;
+    config.billingCurrencies = {
+      ...previous,
+      providerSupported: { ...previous.providerSupported, paystack: ['NGN', 'USD'] },
+    };
+    config.paystack.plansByCurrency = { USD: { monthly: 'PLN_qp_monthly_usd' } };
+
+    try {
+      const response = await checkout({ provider: 'paystack', plan_code: 'monthly', country: 'NG' }, 'US');
+      expect(response.status).toBe(201);
+      expect(response.body).toMatchObject({ plan_code: 'monthly', currency: 'USD', amount: 4 });
+      const [[, payload]] = axiosPost.mock.calls;
+      expect(payload).toMatchObject({ amount: 400, currency: 'USD', plan: 'PLN_qp_monthly_usd' });
+    } finally {
+      config.billingCurrencies = previous;
+    }
   });
 
   test('the 5-month activation is only for the first payment', async () => {

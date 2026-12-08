@@ -7,7 +7,7 @@ test('only quickpos.com.ng and its subdomains count as QuickPOS addresses', () =
   assert.equal(isQuickposUrl('https://downloads.quickpos.com.ng/latest.json'), true);
   assert.equal(isQuickposUrl('https://downloads.quickpos.old.example/latest.json'), false);
   assert.equal(isQuickposUrl('https://quickpos.old.example/account'), false);
-  assert.equal(isQuickposUrl('https://quickposs.vercel.app'), false);
+  assert.equal(isQuickposUrl('https://quickpos-preview.example'), false);
   assert.equal(isQuickposUrl('https://quickpos.com.ng.evil.example/x'), false);
   assert.equal(isQuickposUrl('http://quickpos.com.ng/account'), false);
   assert.equal(isQuickposUrl('not a url'), false);

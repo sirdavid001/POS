@@ -1,5 +1,5 @@
 import './styles.css';
-import { createErrorReporter } from './user-errors.js';
+import { createErrorReporter } from '../../shared/src/user-errors.js';
 import { resolveApiBase } from '../../shared/src/api.js';
 
 const app = document.getElementById('app');
