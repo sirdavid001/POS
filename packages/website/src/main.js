@@ -38,6 +38,11 @@ const rawAdsenseClient = String(import.meta.env.VITE_ADSENSE_CLIENT || '').trim(
 const rawAdsenseContentSlot = String(import.meta.env.VITE_ADSENSE_CONTENT_SLOT || '').trim();
 const ADSENSE_CLIENT = /^ca-pub-\d+$/.test(rawAdsenseClient) ? rawAdsenseClient : '';
 const ADSENSE_CONTENT_SLOT = /^\d+$/.test(rawAdsenseContentSlot) ? rawAdsenseContentSlot : '';
+// Pages for signing in, paying, deleting an account or chatting with support
+// load no ad code and keep the strict security policy in public/_headers.
+const AD_FREE_PATHS = new Set(['/account', '/account-deletion', '/support']);
+// Guides also get in-article ad units; every other public page loads only
+// Google's script, so AdSense sees the whole site.
 const AD_ELIGIBLE_PATHS = new Set([
   '/android-pos-app',
   '/barcode-pos-system',
@@ -84,11 +89,7 @@ function adPlacement(position) {
   return section;
 }
 
-function initializeContentAds() {
-  if (!ADSENSE_CLIENT || !ADSENSE_CONTENT_SLOT) return;
-  if (!AD_ELIGIBLE_PATHS.has(normalizedPathname())) return;
-  if (readSiteSession().accessToken) return;
-
+function placeContentAds() {
   const sections = [...document.querySelectorAll('main > section.section')]
     .filter((section) => !section.querySelector('.support-card, .launch-callout'));
   if (!sections.length) return;
@@ -111,6 +112,15 @@ function initializeContentAds() {
   // pushing once for every .adsbygoogle on the page asks twice and errors.
   window.adsbygoogle = window.adsbygoogle || [];
   placements.forEach(() => window.adsbygoogle.push({}));
+}
+
+function initializeAds() {
+  if (!ADSENSE_CLIENT) return;
+  const path = normalizedPathname();
+  if (AD_FREE_PATHS.has(path)) return;
+  if (readSiteSession().accessToken) return;
+
+  if (ADSENSE_CONTENT_SLOT && AD_ELIGIBLE_PATHS.has(path)) placeContentAds();
 
   const script = document.createElement('script');
   script.async = true;
@@ -590,7 +600,7 @@ async function loadDownloads() {
 
 loadDownloads();
 preparePublicDownloadPage();
-initializeContentAds();
+initializeAds();
 
 document.querySelectorAll('[data-icon]').forEach((element) => {
   element.innerHTML = utilityIcons[element.dataset.icon] || '';
