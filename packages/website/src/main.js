@@ -116,6 +116,8 @@ function placeContentAds() {
 
 function initializeAds() {
   if (!ADSENSE_CLIENT) return;
+  // The same Worker also serves portal.quickpos.com.ng; only the approved site shows ads.
+  if (import.meta.env.PROD && window.location.hostname !== 'quickpos.com.ng') return;
   const path = normalizedPathname();
   if (AD_FREE_PATHS.has(path)) return;
   if (readSiteSession().accessToken) return;
